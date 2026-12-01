@@ -50,7 +50,8 @@ const LOGIN_EMAIL_DOMAIN = 'vidhyalaya.app.test';
 // FORCE_PASSWORD_CHANGE: true = users must choose their own password on first login.
 // ALLOW_PASSWORD_CHANGE: true = show the "Change Password" tab. When a school's admin changes their password,
 // the Master Admin's Schools table is updated automatically (needs vidhyalaya_setup.sql).
-const BUILD = '2026-12-01-e';   // shown on the login page so you can tell which copy is live
+const BUILD = '2026-12-01-f';
+const hat = n => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 1 9l11 6 9-4.9V17h2V9zm-6 9.2v4L12 20l6-3.8v-4L12 15.5z"/></svg>`;   // graduation-cap logo   // shown on the login page so you can tell which copy is live
 const FORCE_PASSWORD_CHANGE = false;   // no longer used
 const ALLOW_PASSWORD_CHANGE = true;
 // =====================================================
@@ -226,8 +227,8 @@ const MANAGE = { school_admin: ['principal', 'vice_principal', 'coordinator', 'a
 
 // ===================== AUTH =====================
 function showLogin() {
-  ctx = null; $('#nav').innerHTML = ''; $('#ban').innerHTML = ''; $('#brand').textContent = 'Vidhyalaya';
-  $('#main').innerHTML = `<form class="login panel" id="lf" autocomplete="off"><h1>Sign in</h1><p class="mu">Staff, students and parents use the ID given by their school.</p>
+  ctx = null; $('#nav').innerHTML = ''; $('#ban').innerHTML = ''; $('#brand').innerHTML = hat(26) + 'Vidhyalaya';
+  $('#main').innerHTML = `<form class="login panel" id="lf" autocomplete="off"><div style="color:var(--p);text-align:center">${hat(56)}</div><h1 style="text-align:center">Sign in</h1><p class="mu">Staff, students and parents use the ID given by their school.</p>
     <label>ID</label><input id="lid" required><label>Password</label><input id="lpw" type="password" required><button class="b" style="width:100%">Login</button>
     <p><a href="#" id="fp" class="mu">Forgot password?</a></p><p class="mu" style="font-size:11px;margin:0">Version ${BUILD}</p></form>`;
   $('#lf').onsubmit = async e => {
@@ -252,7 +253,7 @@ async function boot() {
   if (!new URLSearchParams(location.search).get('impersonating')) imp = null;
   ctx = c; if (!imp) sb.rpc('touch_login');
   const cfg = ROLE_CONFIG[c.role]; if (!cfg) { await sb.auth.signOut(); return toast('No interface for this role.', true); }
-  $('#brand').innerHTML = (c.logo_path ? `<img alt="" src="${esc(sb.storage.from('logos').getPublicUrl(c.logo_path).data.publicUrl)}">` : '') + esc(c.school_name || 'Vidhyalaya') + ` <small class="mu">· ${esc(ROLE_LABEL[c.role])}</small>`;
+  $('#brand').innerHTML = (c.logo_path ? `<img alt="" src="${esc(sb.storage.from('logos').getPublicUrl(c.logo_path).data.publicUrl)}">` : hat(26)) + esc(c.school_name || 'Vidhyalaya') + ` <small class="mu">· ${esc(ROLE_LABEL[c.role])}</small>`;
   let ban = '';
   if (imp) ban += `<div class="banner">Viewing as <b>${esc(ROLE_LABEL[imp.role] || imp.role)}</b> of <b>${esc(imp.school)}</b> <button class="g" id="ret" style="color:inherit">Return to Master Admin</button></div>`;
   if (!c.school_ok) ban += `<div class="banner warn">This school is locked (inactive or subscription expired). You can read records but not change them.</div>`;

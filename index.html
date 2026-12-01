@@ -77,10 +77,10 @@ dialog{max-height:90vh;overflow:auto}
 const SUPABASE_URL = 'https://uurifilembwckvarddff.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_Odinjrd7pODC4XEbtprvwA_E0NNX4O3';
 const LOGIN_EMAIL_DOMAIN = 'vidhyalaya.app.test';   // must match the Edge Functions
-const STAFF_URL = 'staff/';               // page that opens the role interface when impersonating
+const STAFF_URL = 'staff-login.html';               // page that opens the role interface when impersonating
 const IDLE_MINUTES = 30;
 // ================================================================================================
-const BUILD = '2026-12-01-b';   // shown next to the logo so you can tell which copy is live
+const BUILD = '2026-12-01-c';   // shown next to the logo so you can tell which copy is live
 document.querySelector('#ver').textContent = 'Version ' + BUILD;
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = s => document.querySelector(s);
@@ -189,7 +189,7 @@ const PW_HINT = 'At least 8 characters with upper-case, lower-case and a digit.'
 // ===================== PUBLIC (before login) =====================
 const pubCards = list => `<div class="cards">${list.map(([t, d]) => `<div class="card"><b style="font-size:17px">${t}</b><span class="mu">${d}</span></div>`).join('')}</div>`;
 const PUB = {
-  Home: `<section class="hero"><h1>Welcome to Vidhyalaya</h1><p>A complete space to manage your whole school, from admissions and attendance to routines, exams, fees and results, with every school’s data kept strictly private.</p></section>
+  Home: `<section class="hero"><div style="color:var(--p);margin-bottom:8px"><svg width="84" height="84" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 1 9l11 6 9-4.9V17h2V9zm-6 9.2v4L12 20l6-3.8v-4L12 15.5z"/></svg></div><h1>Welcome to Vidhyalaya</h1><p>A complete space to manage your whole school, from admissions and attendance to routines, exams, fees and results, with every school’s data kept strictly private.</p></section>
   ${pubCards([
     ['🎓 Students &amp; admissions', 'Admission numbers, class and section enrollment, and a complete record for every student.'],
     ['🧑‍🏫 Teachers &amp; staff', 'Assign teachers to classes and subjects, with the right access for principals, coordinators and accountants.'],

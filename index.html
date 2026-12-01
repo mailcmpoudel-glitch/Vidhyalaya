@@ -15,6 +15,7 @@ nav{display:flex;flex-wrap:wrap;gap:2px;flex:1}
 nav button{background:none;border:0;padding:8px 12px;border-radius:8px;color:var(--tx);cursor:pointer;font:inherit}
 nav button:hover{background:var(--pl)}nav button.on{background:var(--p);color:var(--pt)}
 #lf{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#lf input{width:130px}
+.pw{position:relative;display:inline-block;vertical-align:middle}.pw input{padding-right:34px}.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;border:0;padding:4px;margin:0;line-height:0;cursor:pointer;color:var(--mu);border-radius:6px}.eye:hover{color:var(--p)}.eye:focus-visible{outline:2px solid var(--p);outline-offset:1px}
 input,select,textarea{font:inherit;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);max-width:100%}
 button.b,.b{background:var(--p);color:var(--pt);border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font:inherit;font-weight:600}
 button.g{background:none;border:1px solid var(--bd);border-radius:8px;padding:6px 10px;color:var(--tx);cursor:pointer;font:inherit}
@@ -62,7 +63,7 @@ dialog{max-height:90vh;overflow:auto}
   <div class="brand"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 1 9l11 6 9-4.9V17h2V9zm-6 9.2v4L12 20l6-3.8v-4L12 15.5z"/></svg>Vidhyalaya <small id="ver" style="font-weight:400;font-size:11px;opacity:.7"></small></div>
   <nav id="nav"></nav>
   <form id="lf" autocomplete="off">
-    <div><input id="lid" placeholder="ID" required aria-label="ID"> <input id="lpw" type="password" placeholder="Password" required aria-label="Password"> <button class="b">Login</button><a class="fp" id="fp">Forgot Password?</a></div>
+    <div><input id="lid" placeholder="ID" required aria-label="ID"> <span class="pw"><input id="lpw" type="password" placeholder="Password" required aria-label="Password"><button type="button" class="eye" aria-label="Show password" aria-pressed="false" title="Show password"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span> <button class="b">Login</button><a class="fp" id="fp">Forgot Password?</a></div>
   </form>
 </header>
 <main id="main"></main>
@@ -80,10 +81,25 @@ const LOGIN_EMAIL_DOMAIN = 'vidhyalaya.app.test';   // must match the Edge Funct
 const STAFF_URL = 'staff-login.html';               // page that opens the role interface when impersonating
 const IDLE_MINUTES = 30;
 // ================================================================================================
-const BUILD = '2026-12-01-c';   // shown next to the logo so you can tell which copy is live
+const BUILD = '2026-12-01-d';   // shown next to the logo so you can tell which copy is live
 document.querySelector('#ver').textContent = 'Version ' + BUILD;
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = s => document.querySelector(s);
+// ---- show/hide password (eye button) ----
+const EYE_ON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-7 0-11-7-11-7a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 7 11 7a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>';
+const eyeBtn = `<button type="button" class="eye" aria-label="Show password" aria-pressed="false" title="Show password">${EYE_ON}</button>`;
+document.addEventListener('click', e => {
+  const b = e.target.closest('.eye'); if (!b) return;
+  const inp = b.parentElement.querySelector('input'); if (!inp) return;
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  b.innerHTML = show ? EYE_OFF : EYE_ON;
+  b.setAttribute('aria-pressed', show);
+  b.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+  b.title = show ? 'Hide password' : 'Show password';
+  inp.focus();
+});
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let ctx = null, charts = [], idleT;
 

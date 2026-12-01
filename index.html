@@ -81,7 +81,7 @@ const LOGIN_EMAIL_DOMAIN = 'vidhyalaya.app.test';   // must match the Edge Funct
 const STAFF_URL = 'staff-login.html';               // page that opens the role interface when impersonating
 const IDLE_MINUTES = 30;
 // ================================================================================================
-const BUILD = '2026-12-01-d';   // shown next to the logo so you can tell which copy is live
+const BUILD = '2026-12-01-e';   // shown next to the logo so you can tell which copy is live
 document.querySelector('#ver').textContent = 'Version ' + BUILD;
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = s => document.querySelector(s);
@@ -103,6 +103,7 @@ document.addEventListener('click', e => {
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let ctx = null, charts = [], idleT;
 
+const dbMsg = e => /row-level security|permission denied/i.test(e.message) ? e.message + ' — the database is blocking the Master Admin. Run vidhyalaya_fix_master_policies.sql in Supabase → SQL Editor, then reload this page.' : e.message;
 function toast(m, bad) { const t = $('#toast'); t.textContent = m; t.className = 'show' + (bad ? ' bad' : ''); clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', 5000); }
 function modal(title, html, open) { $('#mtitle').textContent = title; $('#mbody').innerHTML = html; $('#modal').showModal(); open && open($('#mbody')); }
 const closeM = () => $('#modal').close();
@@ -456,7 +457,7 @@ VIEWS['Subscriptions & Billing'] = async el => {
         if (!rec.starts_on || !rec.expires_on) return toast('Pick the start and end dates.', true); if (rec.expires_on < rec.starts_on) return toast('The end date is before the start date.', true);
         if (rec.discount > rec.amount) return toast('The discount cannot be more than the amount.', true);
         const { error } = mode === 'edit' ? await sb.from('school_subscriptions').update(rec).eq('id', r.id) : await sb.from('school_subscriptions').insert({ ...rec, school_id: s.id, status: 'active' });
-        if (error) return toast(/amount|discount|notes|column/i.test(error.message) ? error.message + ' (Run vidhyalaya_setup.sql first.)' : error.message, true);
+        if (error) return toast(/amount|discount|notes|column/i.test(error.message) ? error.message + ' (Run vidhyalaya_setup.sql first.)' : dbMsg(error), true);
         closeM(); toast('Subscription saved.'); VIEWS['Subscriptions & Billing'](el); };
     });
   };
@@ -473,7 +474,7 @@ VIEWS['Subscriptions & Billing'] = async el => {
       b.querySelector('tbody').onclick = async e => { if (!e.target.dataset.del || !confirm('Delete this payment?')) return; const { error } = await sb.from('school_subscription_payments').delete().eq('id', e.target.closest('tr').dataset.id); if (error) return toast(error.message, true); closeM(); toast('Payment deleted.'); VIEWS['Subscriptions & Billing'](el); };
       b.querySelector('#ok').onclick = async () => { const amt = +b.querySelector('#pa1').value, dt = b.querySelector('#pd1').dataset.ad; if (!(amt > 0) || !dt) return toast('Enter the date and a positive amount.', true);
         const { error } = await sb.from('school_subscription_payments').insert({ subscription_id: r.id, school_id: s.id, paid_on: dt, amount: amt, method: b.querySelector('#pm1').value, reference: b.querySelector('#pr1').value.trim() || null, created_by: ctx.user_id });
-        if (error) return toast(/does not exist|schema cache/i.test(error.message) ? 'Payments table not found (' + error.message + '). Run vidhyalaya_setup.sql in Supabase, then reload this page.' : /row-level security|permission denied/i.test(error.message) ? 'Not allowed: ' + error.message + ' Re-run vidhyalaya_setup.sql (it adds the Master Admin policy).' : error.message, true);
+        if (error) return toast(/does not exist|schema cache/i.test(error.message) ? 'Payments table not found (' + error.message + '). Run vidhyalaya_setup.sql in Supabase, then reload this page.' : dbMsg(error), true);
         closeM(); toast('Payment recorded.'); VIEWS['Subscriptions & Billing'](el); };
     });
   };
@@ -561,7 +562,7 @@ VIEWS.Announcements = async el => {
   const { data, error } = await sb.from('global_announcements').select('id,title,body,publish_at,expires_at').is('deleted_at', null).order('publish_at', { ascending: false }).limit(50); if (error) throw error;
   el.innerHTML = `<h2>Announcements</h2><div class="panel"><label>Title</label><input id="at" style="width:100%"><label>Message</label><textarea id="ab" rows="3" style="width:100%"></textarea><div class="row"><span class="mu">Sent to all schools.</span><button class="b" id="as">Publish</button></div></div><div class="panel">${tbl(['Published', 'Title', 'Message'], data.map(a => [fmt(a.publish_at), a.title, a.body]))}</div>`;
   $('#as').onclick = async () => { const title = $('#at').value.trim(), body = $('#ab').value.trim(); if (title.length < 2 || !body) return toast('Add a title and a message.', true);
-    const { error } = await sb.from('global_announcements').insert({ title, body, to_all: true, created_by: ctx.user_id }); if (error) return toast(error.message, true); toast('Published.'); VIEWS.Announcements(el); };
+    const { error } = await sb.from('global_announcements').insert({ title, body, to_all: true, created_by: ctx.user_id }); if (error) return toast(dbMsg(error), true); toast('Published.'); VIEWS.Announcements(el); };
 };
 const SETTINGS_HTML = () => `<div class="grid2"><div class="panel"><h3>Subscription &amp; billing defaults</h3>
   <label>Warn when a subscription ends within (days)</label><input id="pr1" type="number" min="1" max="365" value="${PREF.expiry_reminder_days}">

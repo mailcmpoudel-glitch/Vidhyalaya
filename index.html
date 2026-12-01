@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vidhyalaya</title>
+<style>
+:root{--p:#2b592c;--pd:#1d3d1e;--pl:#e7f0e7;--ac:#c9a227;--bg:#f6f9f6;--sf:#fff;--tx:#14231a;--mu:#5b6b5f;--bd:#d8e2d8;--er:#b3261e;--pt:#fff}
+@media(prefers-color-scheme:dark){:root{--p:#6fae70;--pd:#a8d5a9;--pl:#1c2d1d;--bg:#0e170f;--sf:#152216;--tx:#e8efe8;--mu:#9ab09b;--bd:#2a3d2b;--er:#f2b8b5;--pt:#0e170f}}
+*{box-sizing:border-box}html,body{margin:0}body{font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+#wm{position:fixed;inset:0;width:100%;height:100%;opacity:.07;color:var(--p);pointer-events:none;z-index:0}
+header{position:sticky;top:0;z-index:5;background:var(--sf);border-bottom:1px solid var(--bd);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:8px 16px}
+.brand{font-weight:800;font-size:20px;color:var(--p);display:flex;align-items:center;gap:8px}
+nav{display:flex;flex-wrap:wrap;gap:2px;flex:1}
+nav button{background:none;border:0;padding:8px 12px;border-radius:8px;color:var(--tx);cursor:pointer;font:inherit}
+nav button:hover{background:var(--pl)}nav button.on{background:var(--p);color:var(--pt)}
+#lf{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#lf input{width:130px}
+input,select,textarea{font:inherit;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);max-width:100%}
+button.b,.b{background:var(--p);color:var(--pt);border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font:inherit;font-weight:600}
+button.g{background:none;border:1px solid var(--bd);border-radius:8px;padding:6px 10px;color:var(--tx);cursor:pointer;font:inherit}
+button.danger{border-color:var(--er);color:var(--er)}
+a.fp{font-size:12px;color:var(--p);cursor:pointer;display:block;text-align:right}
+main{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:20px 16px 60px}
+.hero{padding:48px 0 24px;max-width:720px}.hero h1{font-size:clamp(28px,5vw,44px);margin:0 0 12px;color:var(--p)}.hero p{color:var(--mu);font-size:17px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:16px 0}
+.card,.panel{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:14px}
+.card small{color:var(--mu)}.card b{display:block;font-size:24px;color:var(--p)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:12px 0}
+.panel h3{margin:0 0 8px;font-size:15px}.panel canvas{max-height:240px}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--bd);vertical-align:top}th{color:var(--mu);font-size:12px;text-transform:uppercase}
+.badge{border:0;border-radius:99px;padding:2px 10px;font-size:12px;cursor:pointer;background:var(--pl);color:var(--p)}.badge.inactive,.badge.expired,.badge.suspended{background:#fde8e7;color:var(--er)}
+.acts{display:flex;flex-wrap:wrap;gap:4px}.bar{height:8px;background:var(--bd);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--p)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.row.r{justify-content:flex-end}
+dialog{border:1px solid var(--bd);border-radius:14px;background:var(--sf);color:var(--tx);max-width:520px;width:92vw;padding:18px}dialog::backdrop{background:#0008}
+dialog label{display:block;margin:8px 0 2px;font-size:13px;color:var(--mu)}dialog input,dialog select,dialog textarea{width:100%}
+#toast{position:fixed;bottom:16px;left:50%;transform:translate(-50%,80px);background:var(--pd);color:var(--pt);padding:10px 16px;border-radius:10px;transition:.25s;z-index:20;max-width:90vw}
+#toast.show{transform:translate(-50%,0)}#toast.bad{background:var(--er);color:#fff}
+.secret{font:700 18px ui-monospace,monospace;background:var(--pl);padding:10px;border-radius:8px;word-break:break-all}
+.hide{display:none!important}.mu{color:var(--mu)}
+dialog{max-height:90vh;overflow:auto}
+.bscal{border:1px solid var(--bd);border-radius:12px;padding:8px;margin-top:6px}
+.bsh{display:flex;gap:6px;align-items:center;margin-bottom:6px}dialog .bsh select{flex:1;width:auto}
+.bsw{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}.bsw b{font-size:12px;padding:2px 0}
+.bsd{border:1px solid transparent;border-radius:8px;background:none;color:inherit;cursor:pointer;padding:4px 0;font:inherit;line-height:1.15}
+.bsd small{display:block;font-size:10px;opacity:.65}.bsd:hover,.bsd.inr{background:var(--pl)}.bsd.tod{border-color:var(--p)}.bsd.sel{background:var(--p);color:var(--pt)}
+.mx th,.mx td{white-space:nowrap;text-align:center}.mx th:first-child,.mx td:first-child{text-align:left}
+.badge.warn{background:#fff3cd;color:#6b4e00}
+@media(prefers-color-scheme:dark){.badge.warn{background:#4a3c10;color:#f0d98a}}
+.ctr th,.ctr td{text-align:center}code.pwc{cursor:pointer;font-size:14px}
+</style>
+</head>
+<body>
+<svg id="wm" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid meet" aria-hidden="true" fill="currentColor">
+<circle cx="200" cy="128" r="34"/>
+<g fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"><path d="M151.1 110.2L126.7 101.3"/><path d="M160.2 94.6L140.2 77.9"/><path d="M174.0 83.0L161.0 60.5"/><path d="M191.0 76.8L186.5 51.2"/><path d="M209.0 76.8L213.5 51.2"/><path d="M226.0 83.0L239.0 60.5"/><path d="M239.8 94.6L259.8 77.9"/><path d="M248.9 110.2L273.3 101.3"/></g>
+<path d="M196 300C160 268 100 262 50 278V168C100 153 160 158 196 190z"/>
+<path d="M204 300C240 268 300 262 350 278V168C300 153 240 158 204 190z"/>
+<path d="M40 292C100 277 160 282 200 314C240 282 300 277 360 292V306C300 291 240 296 200 330C160 296 100 291 40 306z"/>
+</svg>
+
+<header>
+  <div class="brand"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 1 9l11 6 9-4.9V17h2V9zm-6 9.2v4L12 20l6-3.8v-4L12 15.5z"/></svg>Vidhyalaya <small id="ver" style="font-weight:400;font-size:11px;opacity:.7"></small></div>
+  <nav id="nav"></nav>
+  <form id="lf" autocomplete="off">
+    <div><input id="lid" placeholder="ID" required aria-label="ID"> <input id="lpw" type="password" placeholder="Password" required aria-label="Password"> <button class="b">Login</button><a class="fp" id="fp">Forgot Password?</a></div>
+  </form>
+</header>
+<main id="main"></main>
+
+<dialog id="modal"><h3 id="mtitle" style="margin-top:0"></h3><div id="mbody"></div></dialog>
+<div id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.js"></script>
+<script>
+// ===================== CONFIG: change only these to switch Supabase project =====================
+const SUPABASE_URL = 'https://uurifilembwckvarddff.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_Odinjrd7pODC4XEbtprvwA_E0NNX4O3';
+const LOGIN_EMAIL_DOMAIN = 'vidhyalaya.app.test';   // must match the Edge Functions
+const STAFF_URL = 'staff/';               // page that opens the role interface when impersonating
+const IDLE_MINUTES = 30;
+// ================================================================================================
+const BUILD = '2026-12-01-b';   // shown next to the logo so you can tell which copy is live
+document.querySelector('#ver').textContent = 'Version ' + BUILD;
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let ctx = null, charts = [], idleT;
+
+function toast(m, bad) { const t = $('#toast'); t.textContent = m; t.className = 'show' + (bad ? ' bad' : ''); clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', 5000); }
+function modal(title, html, open) { $('#mtitle').textContent = title; $('#mbody').innerHTML = html; $('#modal').showModal(); open && open($('#mbody')); }
+const closeM = () => $('#modal').close();
+const errBox = e => `<div class="panel">${esc(e.message || e)}</div>`;
+const num = n => Number(n || 0).toLocaleString();
+const money = n => 'NPR ' + num(n);
+const fmt = d => d ? new Date(d).toLocaleString() : '';
+function tbl(cols, rows) { return `<div class="tw"><table><thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length}" class="mu">Nothing here yet</td></tr>`}</tbody></table></div>`; }
+async function fn(name, body, anon) {
+  const { data: { session } } = await sb.auth.getSession();
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/${name}`, { method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + (anon ? SUPABASE_ANON_KEY : session?.access_token) }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Request failed'); return j;
+}
+function secret(title, login, pw) {
+  modal(title, `<p>Login ID: <b>${esc(login)}</b></p><p>Temporary password (shown <b>once</b>, then gone):</p><div class="secret" id="sp">${esc(pw)}</div><div class="row r"><button class="g" id="cp">Copy</button><button class="b" onclick="closeM()">Done</button></div>`,
+    b => b.querySelector('#cp').onclick = () => navigator.clipboard.writeText(pw).then(() => toast('Copied')));
+}
+// ===================== NEPALI (BS) CALENDAR =====================
+// Month lengths (Baisakh..Chaitra) for BS 2078-2085 (extend only with figures checked against an official patro). BS 2078-01-01 = AD 2021-04-14.
+// If a date is ever one day off against your printed patro, correct that year's row here (the only place).
+const BS_START = 2078, BS_ANCHOR = Date.UTC(2021, 3, 14), DAY = 864e5;
+const BS_DAYS = {
+  2078: [31,31,31,32,31,31,29,30,30,29,30,30],
+  2079: [31,31,32,31,31,31,30,29,30,29,30,30],
+  2080: [31,32,31,32,31,30,30,30,29,29,30,30],
+  2081: [31,31,32,32,31,30,30,30,29,30,30,30],
+  2082: [30,32,31,32,31,30,30,30,29,30,30,30],
+  2083: [31,31,32,31,31,30,30,30,29,30,30,30],
+  2084: [31,31,32,31,31,30,30,30,29,30,30,30],
+  2085: [31,32,31,32,30,31,30,30,29,30,30,30]
+};
+const BS_MONTHS = ['Baisakh', 'Jestha', 'Ashadh', 'Shrawan', 'Bhadra', 'Ashwin', 'Kartik', 'Mangsir', 'Poush', 'Magh', 'Falgun', 'Chaitra'];
+const WK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const pad = n => String(n).padStart(2, '0');
+const adISO = ms => new Date(ms).toISOString().slice(0, 10);
+const isoMs = iso => { const [y, m, d] = iso.split('-').map(Number); return Date.UTC(y, m - 1, d); };
+const todayAD = () => adISO(Date.now() + 5.75 * 3600e3);                       // Nepal date
+const addDaysISO = (iso, n) => adISO(isoMs(iso) + n * DAY);
+const daysBetween = (a, b) => Math.round((isoMs(b) - isoMs(a)) / DAY);
+const bsYearLen = y => BS_DAYS[y].reduce((a, b) => a + b, 0);
+function bs2ad(y, m, d) {                                                       // m = 1..12
+  let days = 0; for (let k = BS_START; k < y; k++) days += bsYearLen(k);
+  for (let k = 0; k < m - 1; k++) days += BS_DAYS[y][k];
+  return adISO(BS_ANCHOR + (days + d - 1) * DAY);
+}
+function ad2bs(iso) {
+  let rem = Math.round((isoMs(iso) - BS_ANCHOR) / DAY); if (rem < 0) return null;
+  for (let y = BS_START; BS_DAYS[y]; y++) { const L = bsYearLen(y); if (rem < L) { let m = 0; while (rem >= BS_DAYS[y][m]) { rem -= BS_DAYS[y][m]; m++; } return { y, m: m + 1, d: rem + 1 }; } rem -= L; }
+  return null;
+}
+const bsLong = iso => { const b = iso && ad2bs(iso); return b ? `${b.d} ${BS_MONTHS[b.m - 1]} ${b.y}` : (iso || ''); };
+const bsText = iso => iso ? `${bsLong(iso)} BS (AD ${iso})` : '';
+function addBsMonths(iso, n) {                                                  // same BS day n months later, minus one day
+  const b = ad2bs(iso); if (!b) return null; let m = b.m - 1 + n; const y = b.y + Math.floor(m / 12); m = ((m % 12) + 12) % 12;
+  const dim = BS_DAYS[y]?.[m]; if (!dim) return null;
+  return addDaysISO(bs2ad(y, m + 1, Math.min(b.d, dim)), -1);
+}
+const bsSet = (inp, iso) => { inp.dataset.ad = iso || ''; inp.value = bsText(iso); };
+const bsField = (id, label, iso) => `<label>${label}</label><input id="${id}" class="bsf" readonly placeholder="Click to pick a date" style="cursor:pointer" data-ad="${esc(iso || '')}" value="${esc(bsText(iso))}"><div class="bscal hide" data-for="${id}"></div>`;
+function bsWire(root, range) {                                                  // range() -> [startISO, endISO] to shade
+  root.querySelectorAll('.bsf').forEach(inp => {
+    const box = root.querySelector(`.bscal[data-for="${inp.id}"]`); let view = null;
+    const draw = () => {
+      const { y, m } = view, first = new Date(isoMs(bs2ad(y, m, 1))).getUTCDay(), dim = BS_DAYS[y][m - 1];
+      const sel = inp.dataset.ad, tod = todayAD(), [rs, re] = range ? range() : ['', ''];
+      let cells = ''; for (let i = 0; i < first; i++) cells += '<span></span>';
+      for (let d = 1; d <= dim; d++) { const iso = bs2ad(y, m, d); cells += `<button type="button" class="bsd${iso === sel ? ' sel' : ''}${rs && re && iso >= rs && iso <= re ? ' inr' : ''}${iso === tod ? ' tod' : ''}" data-iso="${iso}">${d}<small>${iso.slice(8)}</small></button>`; }
+      box.innerHTML = `<div class="bsh"><button type="button" class="g" data-n="-1" aria-label="Previous month">‹</button><select class="bsm">${BS_MONTHS.map((n, i) => `<option value="${i + 1}" ${i + 1 === m ? 'selected' : ''}>${n}</option>`).join('')}</select><select class="bsy">${Object.keys(BS_DAYS).map(k => `<option ${+k === y ? 'selected' : ''}>${k}</option>`).join('')}</select><button type="button" class="g" data-n="1" aria-label="Next month">›</button></div><div class="bsw">${WK.map(w => `<b>${w}</b>`).join('')}${cells}</div><small class="mu">Large number: Nepali (BS) day. Small number: AD day. Shaded: the subscription period.</small>`;
+    };
+    inp.onclick = () => { if (!box.classList.toggle('hide')) { const b = ad2bs(inp.dataset.ad || todayAD()) || { y: BS_START, m: 1 }; view = { y: b.y, m: b.m }; draw(); } };
+    box.onclick = e => { const t = e.target.closest('button'); if (!t) return;
+      if (t.dataset.n) { let m = view.m + +t.dataset.n, y = view.y; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } if (!BS_DAYS[y]) return; view = { y, m }; draw(); }
+      else if (t.dataset.iso) { bsSet(inp, t.dataset.iso); box.classList.add('hide'); inp.dispatchEvent(new Event('change', { bubbles: true })); } };
+    box.onchange = e => { e.stopPropagation(); if (e.target.classList.contains('bsm')) view.m = +e.target.value; if (e.target.classList.contains('bsy')) view.y = +e.target.value; draw(); };
+  });
+}
+const csvCell = v => { v = String(v ?? ''); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+const downloadCSV = (name, rows) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(csvCell).join(',')).join('\n')], { type: 'text/csv' })); a.download = name; a.click(); };
+
+// ===================== PREFERENCES (saved in Supabase: platform_settings) =====================
+let PREF = { expiry_reminder_days: 30, grace_days: 7, default_months: 12, idle_minutes: IDLE_MINUTES };
+const lastPw = {};                                                              // passwords created this session (memory only)
+async function rememberPw(id, login, pw) {
+  lastPw[id] = pw;
+  const { error } = await sb.from('school_password_vault').upsert({ school_id: id, login_id: login, password: pw, updated_at: new Date().toISOString() });
+  if (error) toast('The password was created but could not be saved for display: ' + error.message + ' (run vidhyalaya_setup.sql in Supabase).', true);
+}
+async function loadPrefs() { try { const { data } = await sb.from('vid_master_settings').select('value').eq('key', 'master_prefs').maybeSingle(); if (data?.value) Object.assign(PREF, data.value); } catch { } }
+async function savePrefs(patch) {
+  const next = { ...PREF, ...patch };
+  const { error } = await sb.from('vid_master_settings').upsert({ key: 'master_prefs', value: next, updated_by: ctx.user_id, updated_at: new Date().toISOString() });
+  if (error) { toast(/does not exist|schema cache/i.test(error.message) ? 'Settings table not found (' + error.message + '). Run vidhyalaya_setup.sql in Supabase, then reload.' : /row-level security|permission denied/i.test(error.message) ? 'Not allowed: ' + error.message + ' Re-run vidhyalaya_setup.sql.' : error.message, true); return false; }
+  PREF = next; bump(); toast('Settings saved.'); return true;
+}
+
+function strong(p) { return p.length >= 8 && /[a-z]/.test(p) && /[A-Z]/.test(p) && /[0-9]/.test(p); }
+const PW_HINT = 'At least 8 characters with upper-case, lower-case and a digit.';
+
+// ===================== PUBLIC (before login) =====================
+const pubCards = list => `<div class="cards">${list.map(([t, d]) => `<div class="card"><b style="font-size:17px">${t}</b><span class="mu">${d}</span></div>`).join('')}</div>`;
+const PUB = {
+  Home: `<section class="hero"><h1>Welcome to Vidhyalaya</h1><p>A complete space to manage your whole school, from admissions and attendance to routines, exams, fees and results, with every school’s data kept strictly private.</p></section>
+  ${pubCards([
+    ['🎓 Students &amp; admissions', 'Admission numbers, class and section enrollment, and a complete record for every student.'],
+    ['🧑‍🏫 Teachers &amp; staff', 'Assign teachers to classes and subjects, with the right access for principals, coordinators and accountants.'],
+    ['👨‍👩‍👧 Parent &amp; student access', 'Guardians and students sign in to see results, dues, attendance, homework and notices.'],
+    ['📚 Homework &amp; assignments', 'Post homework, receive online submissions and grade them with marks and feedback.'],
+    ['📢 Notices &amp; events', 'School-wide notices and an academic calendar that includes holidays.'],
+    ['🔒 Private by design', 'Each school sees only its own records. Role-based access and an audit log keep changes accountable.']
+  ])}`,
+  About: `<section class="hero"><h1>About</h1><p>Vidhyalaya is a multi-school management system built for Nepali schools, designed so each school sees only its own records.</p></section>
+  ${pubCards([
+    ['🇳🇵 Made for Nepal', 'Nepal-style marksheets with GPA, rank and remarks, Nepal-time dates, fees in NPR and classes from Nursery to Grade 12.'],
+    ['🏫 One system, many schools', 'Every school gets its own space, logo, users and academic year, all managed from a single platform.'],
+    ['👥 Built for every role', 'School admins, principals, vice principals, co-ordinators, accountants, teachers, students and parents each see only what they need.'],
+    ['📍 Based in Itahari', 'Developed and supported from Itahari-2, Sunsari.']
+  ])}`,
+  Work: `<section class="hero"><h1>Our work</h1><p>From Nursery to Grade 12: academic setup, teacher assignment, continuous assessment and terminal exams.</p></section>
+  ${pubCards([
+    ['🗂️ Academic setup', 'Classes, sections, subjects, academic years and curriculum templates, ready before the first day of school.'],
+    ['✅ Attendance', 'Class teachers record it in seconds, and guardians stay informed.'],
+    ['🗓️ Routine', 'A weekly timetable with clash detection, so no teacher or room is booked twice.'],
+    ['📝 Exams &amp; results', 'Marks entry, locking and publishing, with Nepal-style marksheets showing GPA, rank and remarks as PDF.'],
+    ['💰 Fees &amp; accounts', 'Invoices, receipts, dues and the daily income book, plus staff salary sheets.'],
+    ['📈 Reports &amp; oversight', 'Live dashboards for school leaders and a full audit trail of important actions.']
+  ])}`,
+  Services: `<section class="hero"><h1>Services</h1><p>Onboarding, data migration, training and ongoing support for school teams.</p></section>
+  ${pubCards([
+    ['🚀 Onboarding', 'We set up your school, academic year, classes, sections, subjects and user accounts.'],
+    ['📦 Data migration', 'Bring over your existing student, staff and fee records from registers or spreadsheets.'],
+    ['🎯 Training', 'Practical sessions for administrators, teachers and accountants, so everyone is confident from day one.'],
+    ['🛟 Ongoing support', 'Help with day-to-day questions, password recovery and new academic sessions.']
+  ])}`,
+  Contact: `<section class="hero"><h1>Contact</h1><p>Reach out for onboarding and support requests. We’re happy to help your school get started.</p></section>
+  <div class="cards">
+    <div class="card"><b style="font-size:17px">✉️ Email</b><a href="mailto:mail.cmpoudel@gmail.com" target="_top" style="color:var(--p);word-break:break-all">mail.cmpoudel@gmail.com</a></div>
+    <div class="card"><b style="font-size:17px">📍 Location</b><span>Itahari-2, Sunsari</span></div>
+    <div class="card"><b style="font-size:17px">📞 Contact number</b><a href="tel:+9779807320938" target="_top" style="color:var(--p)">9807320938</a></div>
+  </div>`
+};
+function showPublic(tab = 'Home') {
+  ctx = null; charts.forEach(c => c.destroy()); charts = [];
+  $('#lf').classList.remove('hide');
+  $('#nav').innerHTML = Object.keys(PUB).map(t => `<button class="${t === tab ? 'on' : ''}" data-t="${t}">${t}</button>`).join('');
+  $('#nav').onclick = e => e.target.dataset.t && showPublic(e.target.dataset.t);
+  $('#main').innerHTML = PUB[tab];
+}
+
+// ===================== AUTH =====================
+$('#lf').onsubmit = async e => {
+  e.preventDefault();
+  const id = $('#lid').value.trim().toLowerCase(), pw = $('#lpw').value;
+  const pre = await sb.rpc('auth_precheck', { p_login_id: id });
+  if (pre.data?.locked) return toast(`Too many failed attempts. Try again in ${Math.ceil(pre.data.retry_after_seconds / 60)} minute(s).`, true);
+  const { error } = await sb.auth.signInWithPassword({ email: `${id}@${LOGIN_EMAIL_DOMAIN}`, password: pw });
+  if (error) { await sb.rpc('auth_record_failure', { p_login_id: id }); return toast('Incorrect ID or password.', true); }
+  $('#lpw').value = ''; boot();
+};
+$('#fp').onclick = () => modal('Forgot Password', `<p><b>Enter your phone number and any one of the secret codes.</b></p>
+  <label>Your Phone Number</label><input id="rp" inputmode="tel" autocomplete="off">
+  <label>Any of the Secret Codes</label><input id="rc" autocomplete="off">
+  <label>New password</label><input id="rn" type="password"><label>Re-enter new password</label><input id="rn2" type="password"><p class="mu">${PW_HINT}</p>
+  <div class="row r"><button class="g" onclick="closeM()">Cancel</button><button class="b" id="rs">Submit</button></div>`, b => b.querySelector('#rs').onclick = async () => {
+    const n = b.querySelector('#rn').value; if (n !== b.querySelector('#rn2').value) return toast('Passwords do not match.', true); if (!strong(n)) return toast(PW_HINT, true);
+    try { const r = await fn('recover-master', { phone: b.querySelector('#rp').value, code: b.querySelector('#rc').value, new_password: n }, true);
+      closeM(); toast('Password changed. Please log in.' + (r.codes_left <= 1 ? ` Only ${r.codes_left} code left: set new ones in Settings.` : '')); } catch (e) { toast(e.message, true); } });
+
+async function boot() {
+  const { data: c } = await sb.rpc('my_context');
+  if (!c) { await sb.auth.signOut(); return toast('Account not active.', true); }
+  if (c.role !== 'master_admin') { await sb.auth.signOut(); return toast('This page is for the Master Admin. Please use the staff login page.', true); }
+  ctx = c; sb.rpc('touch_login'); $('#lf').classList.add('hide'); await loadPrefs();
+  const tabs = ['Home', 'Schools', 'Users Overview', 'Classes & Subjects', 'Announcements', 'Subscriptions & Billing', 'Settings', 'Change Password', 'Logout'];
+  $('#nav').innerHTML = tabs.map(t => `<button data-t="${t}">${t}</button>`).join('');
+  $('#nav').onclick = e => e.target.dataset.t && go(e.target.dataset.t);
+  ['click', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, bump)); bump(); go('Home');
+}
+function bump() { clearTimeout(idleT); idleT = setTimeout(() => { if (ctx) { sb.auth.signOut(); toast('Signed out after inactivity.'); } }, PREF.idle_minutes * 60000); }
+sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') { Object.keys(lastPw).forEach(k => delete lastPw[k]); showPublic(); } });   // also fires when another tab logs out
+
+async function go(t) {
+  if (t === 'Logout') { await sb.rpc('log_event', { p_action: 'logout' }); return sb.auth.signOut(); }
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  charts.forEach(c => c.destroy()); charts = [];
+  const el = $('#main'); el.innerHTML = '<p class="mu">Loading…</p>';
+  try { await VIEWS[t](el); } catch (e) { el.innerHTML = errBox(e); }
+}
+
+// ===================== PRIVATE VIEWS =====================
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function chart(id, type, labels, data, label) {
+  charts.push(new Chart($(id), { type, data: { labels, datasets: [{ label, data, borderColor: css('--p'), backgroundColor: type === 'line' ? css('--pl') : css('--p'), fill: type === 'line', tension: .3 }] },
+    options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } } }));
+}
+const VIEWS = {};
+VIEWS.Home = async el => {
+  const { data: o, error } = await sb.rpc('master_overview'); if (error) throw error;
+  const h = o.health, pct = (a, b) => Math.min(100, Math.round(a / b * 100));
+  el.innerHTML = `<h1 style="color:var(--p)">Welcome to Vidhyalaya</h1>
+  <div class="cards">${[['Schools', o.schools.total], ['Active', o.schools.active], ['Inactive', o.schools.inactive], ['Students', num(o.students)], ['Teachers', num(o.teachers)], ['Other staff', num(o.other_staff)], ['Attendance today', (o.attendance_today_pct ?? '–') + '%'], ['Fees this month', money(o.fees_this_month)]].map(([k, v]) => `<div class="card"><small>${k}</small><b>${esc(v)}</b></div>`).join('')}</div>
+  <div class="grid2"><div class="panel"><h3>Schools by district</h3><canvas id="c2"></canvas></div></div>
+  <div class="grid2"><div class="panel"><h3>Top schools by attendance (30 days)</h3>${tbl(['School', '%'], o.top_attendance.map(r => [r.name, r.pct]))}</div>
+  <div class="panel"><h3>System health</h3><small>Database ${(h.db_bytes / 1048576).toFixed(0)} / ${(h.db_limit_bytes / 1048576).toFixed(0)} MB</small><div class="bar"><i style="width:${pct(h.db_bytes, h.db_limit_bytes)}%"></i></div>
+  <small>Storage ${(h.storage_bytes / 1048576).toFixed(0)} / ${(h.storage_limit_bytes / 1048576).toFixed(0)} MB</small><div class="bar"><i style="width:${pct(h.storage_bytes, h.storage_limit_bytes)}%"></i></div></div></div>
+  <div class="grid2"><div class="panel"><h3>Pending password-reset requests</h3>${tbl(['School', 'User', 'Role'], o.pending_resets.map(r => [r.school, r.login_id, r.role]))}<h3>Subscriptions expiring soon</h3>${tbl(['School', 'Expires'], o.expiring.map(r => [r.school, r.expires_on ? bsLong(r.expires_on) + ' BS (AD ' + r.expires_on + ')' : '']))}</div></div>`;
+  chart('#c2', 'bar', o.by_region.map(r => r.district), o.by_region.map(r => r.schools), 'Schools');
+};
+
+VIEWS.Schools = async el => {
+  const { data, error } = await sb.from('schools').select('*').is('deleted_at', null).order('created_at', { ascending: false }); if (error) throw error;
+  let q = '', st = '', pg = 0, rows = []; const per = 10;
+  const vq = await sb.from('school_password_vault').select('school_id,password,updated_at'), vault = {}, vaultOk = !vq.error; (vq.data || []).forEach(v => vault[v.school_id] = v);
+  const ROLES = [['school_admin', 'School Admin'], ['principal', 'Principal'], ['accountant', 'Accountant'], ['coordinator', 'Co-Ordinator'], ['teacher', 'Teacher'], ['student', 'Student']];
+  el.innerHTML = `<div class="row"><input id="sq" placeholder="Search schools"><select id="ss"><option value="">All statuses</option><option>active</option><option>inactive</option><option>expired</option></select><button class="g" id="sx">Export CSV</button><button class="g" id="spw">🔑 All passwords</button><button class="b" id="sa">Add School</button>
+    <span style="flex:1"></span><b>Login as</b><select id="lr">${ROLES.map(r => `<option value="${r[0]}">${r[1]}</option>`).join('')}</select><select id="ls"><option value="">School…</option>${data.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select><select id="lu"><option value="">User…</option></select><button class="g" id="lg">Go</button></div>
+    <div class="tw panel"><table class="ctr"><thead><tr><th>ID</th><th>Name</th><th>Address</th><th>Password</th><th>Status</th><th>Actions</th></tr></thead><tbody id="sb"></tbody></table></div>
+    ${vaultOk ? '' : '<div class="panel" style="border-color:var(--er)"><b>One-time setup needed.</b> Run vidhyalaya_setup.sql in Supabase, then reload, so passwords can be saved and shown here.</div>'}<p class="mu">The Password column shows the password last created by Add School or Reset (click it to copy). When a school admin changes their own password it is updated here automatically (reload this tab to see it). Use “All passwords” to fill the column for every school.</p>
+    <div class="row"><button class="g" id="pp">Prev</button><button class="g" id="pn">Next</button><span id="pi" class="mu"></span></div>`;
+  const draw = () => {
+    rows = data.filter(r => (!st || r.status === st) && `${r.name} ${r.address || ''} ${r.admin_login_id || ''}`.toLowerCase().includes(q));
+    const pages = Math.max(1, Math.ceil(rows.length / per)); pg = Math.min(pg, pages - 1);
+    $('#sb').innerHTML = rows.slice(pg * per, pg * per + per).map(r => `<tr data-id="${r.id}"><td>${esc(r.admin_login_id)}</td><td>${esc(r.name)}</td><td>${esc(r.address)}</td><td>${vault[r.id] ? `<code class="pwc" data-pw="${esc(vault[r.id].password)}" title="Click to copy. Set on ${new Date(vault[r.id].updated_at).toLocaleDateString()}">${esc(vault[r.id].password)}</code>` : '<span class="mu" title="Press Reset to create a password that shows here">not saved</span>'}</td><td><button class="badge ${esc(r.status)}" data-a="t">${esc(r.status)}</button></td>
+      <td class="acts"><button class="g" data-a="e">Edit</button><button class="g" data-a="r" title="Create a new password for this school admin">Reset</button><button class="g" data-a="t">${r.status === 'active' ? 'Deactivate' : 'Activate'}</button><button class="g danger" data-a="d">Delete</button></td></tr>`).join('') || '<tr><td colspan="6" class="mu">No schools</td></tr>';
+    $('#pi').textContent = `Page ${pg + 1} of ${pages} · ${rows.length} schools`;
+  };
+  draw(); $('#sb').addEventListener('click', e => { const c = e.target.closest('.pwc'); if (c) navigator.clipboard.writeText(c.dataset.pw).then(() => toast('Password copied')); });
+  $('#sq').oninput = e => { q = e.target.value.toLowerCase(); pg = 0; draw(); }; $('#ss').onchange = e => { st = e.target.value; pg = 0; draw(); };
+  $('#pp').onclick = () => { pg = Math.max(0, pg - 1); draw(); }; $('#pn').onclick = () => { pg++; draw(); };
+  $('#spw').onclick = () => modal('Passwords of all schools', `<p class="mu">Passwords are stored scrambled by the login system, so ones created before this feature cannot be read back. You can list the saved ones, or create a new password for every school admin (the old ones stop working) and see them all here.</p>
+    <div class="row"><button class="g" id="pv">Show saved passwords</button><button class="b" id="pa">Create new passwords for all ${data.length} schools</button></div><div id="pout"></div>
+    <div class="row r"><button class="b" onclick="closeM()">Close</button></div>`, b => {
+    const out = b.querySelector('#pout');
+    const show = (items, note) => {
+      out.innerHTML = `${note ? `<p class="mu">${note}</p>` : ''}<div class="tw"><table><thead><tr><th>School</th><th>Login ID</th><th>Password</th></tr></thead><tbody>${items.map(i => `<tr><td>${esc(i.name)}</td><td>${esc(i.login)}</td><td>${i.pw ? `<code>${esc(i.pw)}</code>` : `<span class="mu">${esc(i.err || 'not available')}</span>`}</td></tr>`).join('') || '<tr><td colspan="3" class="mu">Nothing to show yet.</td></tr>'}</tbody></table></div>
+        <div class="row"><button class="g" id="pc">Copy all</button><button class="g" id="pd">Download CSV</button></div><p class="mu">Keep this list private and delete the file after you have shared the passwords.</p>`;
+      out.querySelector('#pc').onclick = () => navigator.clipboard.writeText(items.map(i => `${i.name}\t${i.login}\t${i.pw || ''}`).join('\n')).then(() => toast('Copied'));
+      out.querySelector('#pd').onclick = () => downloadCSV('school-passwords.csv', [['School', 'Login ID', 'Password'], ...items.map(i => [i.name, i.login, i.pw || ''])]);
+    };
+    b.querySelector('#pv').onclick = () => { const items = data.filter(x => vault[x.id]?.password || lastPw[x.id]).map(x => ({ name: x.name, login: x.admin_login_id, pw: vault[x.id]?.password || lastPw[x.id] })); show(items, items.length < data.length ? `${items.length} of ${data.length} schools have a saved password. Use “Create new passwords” for the rest.` : ''); };
+    b.querySelector('#pa').onclick = async () => {
+      if (!confirm(`Create a NEW password for all ${data.length} school admins?\n\nEvery school admin's current password will stop working until you give them the new one.`)) return;
+      const items = []; for (let n = 0; n < data.length; n++) { const x = data[n]; out.innerHTML = `<p class="mu">Creating passwords… ${n + 1} of ${data.length}</p>`;
+        try { const r = await fn('admin-users', { action: 'reset_school_admin', school_id: x.id }); await rememberPw(x.id, r.login_id || x.admin_login_id, r.temp_password); items.push({ name: x.name, login: r.login_id || x.admin_login_id, pw: r.temp_password }); }
+        catch (e) { items.push({ name: x.name, login: x.admin_login_id, err: 'Failed: ' + e.message }); } }
+      show(items, `${items.filter(i => i.pw).length} of ${data.length} new passwords created.`); VIEWS.Schools(el); };
+  });
+  $('#sx').onclick = () => {
+    const cell = v => { v = String(v ?? ''); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+    const csv = ['Name,Address,Login ID,Status,Created', ...rows.map(r => [r.name, r.address, r.admin_login_id, r.status, r.created_at].map(cell).join(','))].join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'schools.csv'; a.click(); sb.rpc('log_event', { p_action: 'export_csv' });
+  };
+  $('#sb').onclick = async e => {
+    const a = e.target.dataset.a, id = e.target.closest('tr')?.dataset.id, s = data.find(x => x.id === id); if (!a || !s) return;
+    if (a === 't') { const nx = s.status === 'active' ? 'inactive' : 'active'; const { error } = await sb.from('schools').update({ status: nx }).eq('id', id); if (error) return toast(error.message, true); s.status = nx; draw(); toast(`${s.name} is now ${nx}.`); }
+    const doReset = () => modal('Reset password', `<p>Generate a new temporary password for the admin of <b>${esc(s.name)}</b>? The old password will stop working.</p><div class="row r"><button class="g" onclick="closeM()">Cancel</button><button class="b" id="ok">Create new password</button></div>`, b => b.querySelector('#ok').onclick = async () => { try { const r = await fn('admin-users', { action: 'reset_school_admin', school_id: id }); await rememberPw(id, r.login_id || s.admin_login_id, r.temp_password); secret('New temporary password', r.login_id, r.temp_password); VIEWS.Schools(el); } catch (x) { toast(x.message, true); } });
+    if (a === 'r') doReset();
+    if (a === 'd') modal('Delete school', `<p>Delete <b>${esc(s.name)}</b>? It will be hidden and locked (soft delete, data is kept).</p><div class="row r"><button class="g" onclick="closeM()">Cancel</button><button class="b danger" id="ok">Delete</button></div>`, b => b.querySelector('#ok').onclick = async () => { const { error } = await sb.from('schools').update({ deleted_at: new Date().toISOString(), status: 'inactive' }).eq('id', id); if (error) return toast(error.message, true); data.splice(data.indexOf(s), 1); closeM(); draw(); });
+    if (a === 'e') modal('Edit school', `${['name', 'address', 'phone', 'email'].map(k => `<label>${k}</label><input name="${k}" value="${esc(s[k])}">`).join('')}<div class="row r"><button class="g" onclick="closeM()">Cancel</button><button class="b" id="ok">Save</button></div>`, b => b.querySelector('#ok').onclick = async () => { const p = {}; b.querySelectorAll('input').forEach(i => p[i.name] = i.value.trim() || null); if (!p.name) return toast('Name is required.', true); const { error } = await sb.from('schools').update(p).eq('id', id); if (error) return toast(error.message, true); Object.assign(s, p); closeM(); draw(); });
+  };
+  $('#sa').onclick = () => modal('Add School', `${[['name', 'School name'], ['address', 'Address'], ['phone', 'Phone'], ['email', 'Email'], ['pan_reg_no', 'PAN / registration no.'], ['province', 'Province'], ['district', 'District'], ['municipality', 'Municipality'], ['admin_name', 'Admin name'], ['login_id', 'Admin login ID'], ['password', 'Initial password (blank = generate)']].map(([k, l]) => `<label>${l}</label><input name="${k}" ${k === 'password' ? 'type="password"' : ''}>`).join('')}<label>Logo (PNG/JPG/WebP, max 2 MB)</label><input type="file" id="lg2" accept="image/png,image/jpeg,image/webp">
+    <div class="row r"><button class="g" onclick="closeM()">Cancel</button><button class="b" id="ok">Create</button></div>`, b => b.querySelector('#ok').onclick = async () => {
+      const v = {}; b.querySelectorAll('input[name]').forEach(i => v[i.name] = i.value.trim());
+      if (v.password && !strong(v.password)) return toast(PW_HINT, true); const f = b.querySelector('#lg2').files[0]; if (f && f.size > 2097152) return toast('Logo is over 2 MB.', true);
+      try { const { login_id, password, ...school } = v; const r = await fn('admin-users', { action: 'create_school', school, login_id, password: password || undefined });
+        if (f) { const path = `${r.school_id}/logo.${f.type.split('/')[1]}`; const up = await sb.storage.from('logos').upload(path, f, { upsert: true }); if (!up.error) await sb.from('schools').update({ logo_path: path }).eq('id', r.school_id); }
+        if (r.school_id && (r.temp_password || password)) await rememberPw(r.school_id, r.login_id || login_id, r.temp_password || password); r.temp_password ? secret('School created', r.login_id, r.temp_password) : closeM(); toast('School created.'); VIEWS.Schools(el); } catch (x) { toast(x.message, true); } });
+  const loadUsers = async () => { const sid = $('#ls').value; $('#lu').innerHTML = '<option value="">User…</option>'; if (!sid) return;
+    const { data: u } = await sb.from('profiles').select('id,full_name,login_id').eq('school_id', sid).eq('role', $('#lr').value).eq('is_active', true).is('deleted_at', null).limit(300);
+    $('#lu').innerHTML += (u || []).map(x => `<option value="${x.id}">${esc(x.full_name)} (${esc(x.login_id)})</option>`).join(''); if (u?.length === 1) $('#lu').value = u[0].id; };
+  $('#ls').onchange = $('#lr').onchange = loadUsers;
+  $('#lg').onclick = async () => {
+    const sid = $('#ls').value, uid = $('#lu').value; if (!sid || !uid) return toast('Choose a school, a role and a user.', true);
+    try { const { data: { session: m } } = await sb.auth.getSession(); const r = await fn('impersonate', { school_id: sid, target_user_id: uid });
+      sessionStorage.setItem('vid_imp', JSON.stringify({ master: { access_token: m.access_token, refresh_token: m.refresh_token }, id: r.impersonation_id, role: r.target.role, school: data.find(s => s.id === sid)?.name, back: location.href }));
+      await sb.auth.setSession(r.session); location.href = STAFF_URL + '?impersonating=1'; } catch (x) { toast(x.message, true); }
+  };
+};
+
+const listView = (title, q, cols, map) => async el => { const { data, error } = await q(); if (error) throw error; el.innerHTML = `<h2>${title}</h2><div class="panel">${tbl(cols, (data || []).map(map))}</div>`; };
+// ===================== SUBSCRIPTIONS & BILLING =====================
+const PAY_METHODS = ['Cash', 'Bank transfer', 'eSewa', 'Khalti', 'Cheque', 'Other'];
+const subNet = r => Math.max(0, (+r.amount || 0) - (+r.discount || 0));
+const subPaid = r => (r.school_subscription_payments || []).reduce((a, p) => a + (+p.amount || 0), 0);
+const subDue = r => Math.max(0, subNet(r) - subPaid(r));
+function subState(r) {
+  if (!r) return ['Not set', 'inactive'];
+  const d = daysBetween(todayAD(), r.expires_on);
+  if (d < 0) return [-d <= PREF.grace_days ? 'Grace period' : 'Expired', 'expired'];
+  return d <= PREF.expiry_reminder_days ? ['Ends soon', 'warn'] : ['Active', ''];
+}
+const leftText = iso => { const d = daysBetween(todayAD(), iso); return d === 0 ? 'ends today' : d > 0 ? `${d} day${d > 1 ? 's' : ''} left` : `ended ${-d} day${d < -1 ? 's' : ''} ago`; };
+
+VIEWS['Subscriptions & Billing'] = async el => {
+  const [scR, plR] = await Promise.all([sb.from('schools').select('id,name').is('deleted_at', null).order('name'), sb.from('subscription_plans').select('id,name').order('name')]);
+  if (scR.error) throw scR.error;
+  let sbR = await sb.from('school_subscriptions').select('*, school_subscription_payments(id,amount,paid_on,method,reference)').order('expires_on', { ascending: false });
+  let needSetup = false; if (sbR.error) { sbR = await sb.from('school_subscriptions').select('*').order('expires_on', { ascending: false }); needSetup = true; if (sbR.error) throw sbR.error; }
+  const schools = scR.data || [], plans = plR.data || [], subs = sbR.data || [];
+  if (subs.length && !('amount' in subs[0])) needSetup = true;
+  const latest = {}; subs.forEach(r => { if (!latest[r.school_id]) latest[r.school_id] = r; });
+  const rows = schools.map(s => ({ s, r: latest[s.id] || null }));
+  const tot = rows.reduce((a, { r }) => r ? { net: a.net + subNet(r), paid: a.paid + subPaid(r), due: a.due + subDue(r), soon: a.soon + (['Ends soon', 'Grace period'].includes(subState(r)[0]) ? 1 : 0) } : a, { net: 0, paid: 0, due: 0, soon: 0 });
+  let q = '', st = '';
+  el.innerHTML = `<h2>Subscriptions &amp; Billing</h2>
+  ${needSetup ? '<div class="panel" style="border-color:var(--er)"><b>Billing setup needed.</b> Run <code>vidhyalaya_setup.sql</code> once in Supabase → SQL Editor, then reload this page. Until then amounts, discounts and payments cannot be saved.</div>' : ''}
+  <div class="cards">${[['Total payable', money(tot.net)], ['Total paid', money(tot.paid)], ['Total due', money(tot.due)], ['Ending soon or in grace', tot.soon]].map(([k, v]) => `<div class="card"><small>${k}</small><b>${esc(v)}</b></div>`).join('')}</div>
+  <div class="row"><input id="bq" placeholder="Search schools"><select id="bs"><option value="">All statuses</option>${['Active', 'Ends soon', 'Grace period', 'Expired', 'Not set'].map(x => `<option>${x}</option>`).join('')}<option value="due">Has due amount</option></select><button class="g" id="bx">Export CSV</button></div>
+  <div class="panel tw"><table><thead><tr><th>School</th><th>Subscription period (BS)</th><th>Ends</th><th>Amount</th><th>Discount</th><th>Paid</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody id="bb"></tbody></table></div>
+  <p class="mu">Dates are shown in the Nepali (BS) calendar with the AD date beside them. Due = amount − discount − payments received.</p>`;
+  const vis = () => rows.filter(({ s, r }) => s.name.toLowerCase().includes(q) && (!st || (st === 'due' ? r && subDue(r) > 0 : subState(r)[0] === st)));
+  const draw = () => {
+    $('#bb').innerHTML = vis().map(({ s, r }) => {
+      if (!r) return `<tr data-id="${s.id}"><td>${esc(s.name)}</td><td colspan="7" class="mu">No subscription set yet</td><td><span class="badge inactive">Not set</span></td><td class="acts"><button class="b" data-a="e">Set up</button></td></tr>`;
+      const total = daysBetween(r.starts_on, r.expires_on) + 1, done = Math.min(total, Math.max(0, daysBetween(r.starts_on, todayAD()) + 1)), [lbl, cls] = subState(r), due = subDue(r);
+      return `<tr data-id="${s.id}"><td>${esc(s.name)}<br><small class="mu">${esc(plans.find(p => p.id === r.plan_id)?.name || '')}</small></td>
+      <td>${esc(bsLong(r.starts_on))} to ${esc(bsLong(r.expires_on))}<br><small class="mu">AD ${esc(r.starts_on)} to ${esc(r.expires_on)} (${total} days)</small><div class="bar" style="margin-top:4px"><i style="width:${Math.round(done / total * 100)}%"></i></div></td>
+      <td><b>${esc(bsLong(r.expires_on))}</b><br><small class="mu">${esc(leftText(r.expires_on))}</small></td>
+      <td>${money(r.amount)}</td><td>${money(r.discount)}</td><td>${money(subPaid(r))}</td><td><b style="color:${due ? 'var(--er)' : 'inherit'}">${money(due)}</b></td>
+      <td><span class="badge ${cls}">${lbl}</span></td>
+      <td class="acts"><button class="g" data-a="e">Edit</button><button class="g" data-a="p">Payments</button><button class="g" data-a="n">Renew</button></td></tr>`;
+    }).join('') || '<tr><td colspan="10" class="mu">No schools match.</td></tr>';
+  };
+  draw();
+  $('#bq').oninput = e => { q = e.target.value.toLowerCase(); draw(); }; $('#bs').onchange = e => { st = e.target.value; draw(); };
+  $('#bx').onclick = () => { downloadCSV('subscriptions.csv', [['School', 'Plan', 'Starts (BS)', 'Ends (BS)', 'Starts (AD)', 'Ends (AD)', 'Amount', 'Discount', 'Payable', 'Paid', 'Due', 'Status'],
+    ...vis().map(({ s, r }) => r ? [s.name, plans.find(p => p.id === r.plan_id)?.name, bsLong(r.starts_on), bsLong(r.expires_on), r.starts_on, r.expires_on, r.amount, r.discount, subNet(r), subPaid(r), subDue(r), subState(r)[0]] : [s.name, '', '', '', '', '', '', '', '', '', '', 'Not set'])]); sb.rpc('log_event', { p_action: 'export_csv' }); };
+
+  const form = (s, r, mode) => {
+    const start = mode === 'renew' ? addDaysISO(r.expires_on, 1) : r?.starts_on || todayAD();
+    const end = mode === 'renew' ? addBsMonths(start, PREF.default_months) : r?.expires_on || addBsMonths(start, PREF.default_months);
+    const keep = mode === 'renew' ? { amount: r.amount, discount: 0, notes: '', auto_lock: r.auto_lock } : r || { amount: '', discount: 0, notes: '', auto_lock: false };
+    modal(mode === 'edit' ? 'Edit subscription' : mode === 'renew' ? 'Renew subscription' : 'Set up subscription', `<p>School: <b>${esc(s.name)}</b></p>
+      <label>Plan</label><select id="fp1"><option value="">No plan</option>${plans.map(p => `<option value="${p.id}" ${r?.plan_id === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
+      ${bsField('fs1', 'Subscription starts', start)}${bsField('fs2', 'Subscription ends', end)}
+      <div class="row">${[[1, '1 month'], [3, '3 months'], [6, '6 months'], [12, '1 year'], [24, '2 years']].map(([n, l]) => `<button type="button" class="g" data-m="${n}">${l}</button>`).join('')}<small class="mu">from the start date</small></div>
+      <label>Amount payable (NPR)</label><input id="fa1" type="number" min="0" step="0.01" value="${esc(keep.amount ?? '')}">
+      <label>Discount (NPR)</label><input id="fd1" type="number" min="0" step="0.01" value="${esc(keep.discount ?? 0)}">
+      <p class="mu" id="fsum"></p>
+      <label>Notes</label><textarea id="fn1" rows="2">${esc(keep.notes || '')}</textarea>
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="fl1" style="width:auto" ${keep.auto_lock ? 'checked' : ''}> Lock this school automatically when the subscription ends</label>
+      <div class="row r"><button class="g" onclick="closeM()">Cancel</button><button class="b" id="ok">Save</button></div>`, b => {
+      const f1 = b.querySelector('#fs1'), f2 = b.querySelector('#fs2'), v = x => b.querySelector(x).value;
+      bsWire(b, () => [f1.dataset.ad, f2.dataset.ad]);
+      const sum = () => { const net = Math.max(0, (+v('#fa1') || 0) - (+v('#fd1') || 0)), n = f1.dataset.ad && f2.dataset.ad ? daysBetween(f1.dataset.ad, f2.dataset.ad) + 1 : 0;
+        b.querySelector('#fsum').textContent = `Net payable ${money(net)}${n ? ` for ${n} days` : ''}${mode === 'edit' && r ? `. Already paid ${money(subPaid(r))}.` : '.'}`; };
+      b.addEventListener('input', sum); b.addEventListener('change', sum); sum();
+      b.querySelectorAll('[data-m]').forEach(btn => btn.onclick = () => { if (!f1.dataset.ad) bsSet(f1, todayAD()); const e2 = addBsMonths(f1.dataset.ad, +btn.dataset.m); if (!e2) return toast('That date is beyond the calendar range (BS 2085).', true); bsSet(f2, e2); sum(); });
+      b.querySelector('#ok').onclick = async () => {
+        const rec = { plan_id: v('#fp1') || null, starts_on: f1.dataset.ad, expires_on: f2.dataset.ad, amount: +v('#fa1') || 0, discount: +v('#fd1') || 0, notes: v('#fn1').trim() || null, auto_lock: b.querySelector('#fl1').checked };
+        if (!rec.starts_on || !rec.expires_on) return toast('Pick the start and end dates.', true); if (rec.expires_on < rec.starts_on) return toast('The end date is before the start date.', true);
+        if (rec.discount > rec.amount) return toast('The discount cannot be more than the amount.', true);
+        const { error } = mode === 'edit' ? await sb.from('school_subscriptions').update(rec).eq('id', r.id) : await sb.from('school_subscriptions').insert({ ...rec, school_id: s.id, status: 'active' });
+        if (error) return toast(/amount|discount|notes|column/i.test(error.message) ? error.message + ' (Run vidhyalaya_setup.sql first.)' : error.message, true);
+        closeM(); toast('Subscription saved.'); VIEWS['Subscriptions & Billing'](el); };
+    });
+  };
+  const payments = (s, r) => {
+    const list = () => (r.school_subscription_payments || []).slice().sort((a, b) => b.paid_on.localeCompare(a.paid_on));
+    const html = () => `<p>School: <b>${esc(s.name)}</b><br>Payable ${money(subNet(r))} · Paid ${money(subPaid(r))} · <b>Due ${money(subDue(r))}</b></p>
+      <div class="tw"><table><thead><tr><th>Date (BS)</th><th>Amount</th><th>Method</th><th>Reference</th><th></th></tr></thead><tbody>${list().map(p => `<tr data-id="${p.id}"><td>${esc(bsLong(p.paid_on))}<br><small class="mu">AD ${esc(p.paid_on)}</small></td><td>${money(p.amount)}</td><td>${esc(p.method)}</td><td>${esc(p.reference)}</td><td><button class="g danger" data-del="1">Delete</button></td></tr>`).join('') || '<tr><td colspan="5" class="mu">No payments yet.</td></tr>'}</tbody></table></div>
+      <h3 style="margin:12px 0 0">Record a payment</h3>${bsField('pd1', 'Payment date', todayAD())}
+      <label>Amount (NPR)</label><input id="pa1" type="number" min="0" step="0.01" value="${subDue(r) || ''}">
+      <label>Method</label><select id="pm1">${PAY_METHODS.map(m => `<option>${m}</option>`).join('')}</select><label>Reference / receipt no.</label><input id="pr1">
+      <div class="row r"><button class="g" onclick="closeM()">Close</button><button class="b" id="ok">Save payment</button></div>`;
+    modal('Payments', html(), b => {
+      bsWire(b);
+      b.querySelector('tbody').onclick = async e => { if (!e.target.dataset.del || !confirm('Delete this payment?')) return; const { error } = await sb.from('school_subscription_payments').delete().eq('id', e.target.closest('tr').dataset.id); if (error) return toast(error.message, true); closeM(); toast('Payment deleted.'); VIEWS['Subscriptions & Billing'](el); };
+      b.querySelector('#ok').onclick = async () => { const amt = +b.querySelector('#pa1').value, dt = b.querySelector('#pd1').dataset.ad; if (!(amt > 0) || !dt) return toast('Enter the date and a positive amount.', true);
+        const { error } = await sb.from('school_subscription_payments').insert({ subscription_id: r.id, school_id: s.id, paid_on: dt, amount: amt, method: b.querySelector('#pm1').value, reference: b.querySelector('#pr1').value.trim() || null, created_by: ctx.user_id });
+        if (error) return toast(/does not exist|schema cache/i.test(error.message) ? 'Payments table not found (' + error.message + '). Run vidhyalaya_setup.sql in Supabase, then reload this page.' : /row-level security|permission denied/i.test(error.message) ? 'Not allowed: ' + error.message + ' Re-run vidhyalaya_setup.sql (it adds the Master Admin policy).' : error.message, true);
+        closeM(); toast('Payment recorded.'); VIEWS['Subscriptions & Billing'](el); };
+    });
+  };
+  $('#bb').onclick = e => { const a = e.target.dataset.a, id = e.target.closest('tr')?.dataset.id; if (!a || !id) return; const s = schools.find(x => x.id === id), r = latest[id];
+    if (a === 'e') form(s, r, r ? 'edit' : 'new'); if (a === 'n') form(s, r, 'renew'); if (a === 'p') payments(s, r); };
+};
+
+// ===================== CLASSES & SUBJECTS (per school) =====================
+const LEVEL_LABEL = { pre_primary: 'Pre-primary', primary: 'Primary', lower_secondary: 'Lower secondary', secondary: 'Secondary', higher_secondary: 'Higher secondary' };
+const STD_CLASSES = [['Nursery', -3, 'pre_primary'], ['LKG', -2, 'pre_primary'], ['UKG', -1, 'pre_primary'],
+  ...[1, 2, 3, 4, 5].map(n => ['Class ' + n, n, 'primary']), ...[6, 7, 8].map(n => ['Class ' + n, n, 'lower_secondary']),
+  ...[9, 10].map(n => ['Class ' + n, n, 'secondary']), ...[11, 12].map(n => ['Class ' + n, n, 'higher_secondary'])];
+let csSchool = null;
+VIEWS['Classes & Subjects'] = async el => {
+  const { data: schools, error } = await sb.from('schools').select('id,name').is('deleted_at', null).order('name'); if (error) throw error;
+  if (!schools.length) { el.innerHTML = '<h2>Classes &amp; Subjects</h2><div class="panel">Add a school first.</div>'; return; }
+  if (!schools.some(s => s.id === csSchool)) csSchool = schools[0].id;
+  el.innerHTML = `<h2>Classes &amp; Subjects</h2><div class="row"><label for="csx" class="mu" style="margin:0">School</label><select id="csx">${schools.map(s => `<option value="${s.id}" ${s.id === csSchool ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></div><div id="csb"><p class="mu">Loading…</p></div>`;
+  const box = $('#csb'); $('#csx').onchange = e => { csSchool = e.target.value; load(); };
+  async function load() {
+    const sid = csSchool;
+    const [c1, c2] = await Promise.all([
+      sb.from('classes').select('id,name,grade_no,level,stream,sort_order').eq('school_id', sid).is('deleted_at', null).order('sort_order').order('grade_no'),
+      sb.from('subjects').select('id,name,code,is_optional').eq('school_id', sid).is('deleted_at', null).order('name')]);
+    if (c1.error || c2.error) { box.innerHTML = errBox(c1.error || c2.error); return; }
+    const cls = c1.data || [], sub = c2.data || [], links = new Set();
+    if (cls.length) { const { data, error: e3 } = await sb.from('class_subjects').select('class_id,subject_id').in('class_id', cls.map(c => c.id)); if (e3) { box.innerHTML = errBox(e3); return; } (data || []).forEach(l => links.add(l.class_id + '|' + l.subject_id)); }
+    const cnt = c => sub.filter(s => links.has(c.id + '|' + s.id)).length;
+    box.innerHTML = `<div class="panel"><div class="row"><h3 style="margin:0;flex:1">Classes (${cls.length})</h3><button class="g" id="cst">Add Nursery to Class 12</button><button class="b" id="cac">Add class</button></div>
+      <div class="tw"><table><thead><tr><th>Class</th><th>Grade no.</th><th>Level</th><th>Stream</th><th>Subjects</th><th></th></tr></thead><tbody id="ctb">${cls.map(c => `<tr data-id="${c.id}"><td>${esc(c.name)}</td><td>${esc(c.grade_no)}</td><td>${esc(LEVEL_LABEL[c.level] || c.level)}</td><td>${esc(c.stream)}</td><td>${cnt(c)}</td><td class="acts"><button class="g danger" data-a="dc">Delete</button></td></tr>`).join('') || '<tr><td colspan="6" class="mu">No classes yet. Use “Add Nursery to Class 12” for a quick start.</td></tr>'}</tbody></table></div></div>
+      <div class="panel"><div class="row"><h3 style="margin:0;flex:1">Subjects and the classes they apply to</h3><button class="b" id="cas">Add subject</button></div>
+      <p class="mu">Tick the classes where each subject is taught. Ticks save immediately. Use All or None to apply a subject to every class at once.</p>
+      <div class="tw"><table class="mx"><thead><tr><th>Subject</th>${cls.map(c => `<th>${esc(c.name)}</th>`).join('')}<th></th></tr></thead><tbody id="stb">${sub.map(s => `<tr data-s="${s.id}"><td><b>${esc(s.name)}</b>${s.code ? ` <small class="mu">${esc(s.code)}</small>` : ''}${s.is_optional ? ' <small class="mu">(optional)</small>' : ''}</td>${cls.map(c => `<td><input type="checkbox" data-c="${c.id}" aria-label="${esc(s.name)} in ${esc(c.name)}" ${links.has(c.id + '|' + s.id) ? 'checked' : ''}></td>`).join('')}<td class="acts"><button class="g" data-a="all">All</button><button class="g" data-a="none">None</button><button class="g danger" data-a="ds">Delete</button></td></tr>`).join('') || `<tr><td colspan="${cls.length + 2}" class="mu">No subjects yet.</td></tr>`}</tbody></table></div></div>`;
+    const link = async rows => { let r = await sb.from('class_subjects').insert(rows.map(x => ({ school_id: sid, ...x }))); if (r.error && /school_id/.test(r.error.message)) r = await sb.from('class_subjects').insert(rows); return r; };
+    const fail = e => { toast(e.message, true); return false; };
+    $('#stb').onchange = async e => { const t = e.target; if (!t.dataset.c) return; const s = t.closest('tr').dataset.s;
+      const r = t.checked ? await link([{ class_id: t.dataset.c, subject_id: s }]) : await sb.from('class_subjects').delete().eq('class_id', t.dataset.c).eq('subject_id', s);
+      if (r.error) { t.checked = !t.checked; fail(r.error); } };
+    $('#stb').onclick = async e => { const a = e.target.dataset.a, tr = e.target.closest('tr'), s = tr && sub.find(x => x.id === tr.dataset.s); if (!a || !s) return;
+      if (a === 'all') { const rows = cls.filter(c => !links.has(c.id + '|' + s.id)).map(c => ({ class_id: c.id, subject_id: s.id })); if (rows.length) { const r = await link(rows); if (r.error) return fail(r.error); } load(); }
+      if (a === 'none') { if (!cls.length) return; const r = await sb.from('class_subjects').delete().eq('subject_id', s.id).in('class_id', cls.map(c => c.id)); if (r.error) return fail(r.error); load(); }
+      if (a === 'ds') { if (!confirm(`Delete the subject “${s.name}”? It is hidden for this school; existing marks are kept.`)) return; const r = await sb.from('subjects').update({ deleted_at: new Date().toISOString() }).eq('id', s.id); if (r.error) return fail(r.error); toast('Subject deleted.'); load(); } };
+    $('#ctb').onclick = async e => { if (e.target.dataset.a !== 'dc') return; const c = cls.find(x => x.id === e.target.closest('tr').dataset.id); if (!c || !confirm(`Delete ${c.name}? It is hidden for this school; existing records are kept.`)) return;
+      const r = await sb.from('classes').update({ deleted_at: new Date().toISOString() }).eq('id', c.id); if (r.error) return fail(r.error); toast('Class deleted.'); load(); };
+    $('#cst').onclick = async () => { const have = new Set(cls.map(c => c.name.toLowerCase())), rows = STD_CLASSES.filter(([n]) => !have.has(n.toLowerCase())); if (!rows.length) return toast('All standard classes already exist.');
+      if (!confirm(`Add ${rows.length} classes (Nursery to Class 12) to this school?`)) return; let o = Math.max(0, ...cls.map(c => c.sort_order || 0));
+      const r = await sb.from('classes').insert(rows.map(([name, grade_no, level]) => ({ school_id: sid, name, grade_no, level, stream: null, sort_order: ++o }))); if (r.error) return fail(r.error); toast(rows.length + ' classes added.'); load(); };
+    $('#cac').onclick = () => modal('Add class', `<label>Class name</label><input id="kn" placeholder="e.g. Class 8">
+      <label>Grade number (Nursery −3, LKG −2, UKG −1)</label><input id="kg" type="number" step="1"><label>Level</label><select id="kl">${Object.entries(LEVEL_LABEL).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+      <label>Stream (optional, e.g. Science, Management)</label><input id="ks"><div class="row r"><button class="g" onclick="closeM()">Cancel</button><button class="b" id="ok">Save</button></div>`, b => b.querySelector('#ok').onclick = async () => {
+      const name = b.querySelector('#kn').value.trim(), g = b.querySelector('#kg').value; if (!name || g === '') return toast('Enter the class name and grade number.', true);
+      const r = await sb.from('classes').insert({ school_id: sid, name, grade_no: +g, level: b.querySelector('#kl').value, stream: b.querySelector('#ks').value.trim() || null, sort_order: Math.max(0, ...cls.map(c => c.sort_order || 0)) + 1 });
+      if (r.error) return fail(r.error); closeM(); toast('Class added.'); load(); });
+    $('#cas').onclick = () => { if (!cls.length) return toast('Add classes first.', true);
+      modal('Add subject', `<label>Subject name</label><input id="sn" placeholder="e.g. Science"><label>Code (optional)</label><input id="sc"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="so" style="width:auto"> Optional subject</label>
+        <label>Apply to these classes</label><div class="row" id="sq">${[['all', 'All'], ['none', 'None'], ...Object.entries(LEVEL_LABEL)].map(([k, v]) => `<button type="button" class="g" data-q="${k}">${v}</button>`).join('')}</div>
+        <div class="row" id="sl3">${cls.map(c => `<label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" style="width:auto" data-c="${c.id}" data-l="${esc(c.level)}" checked>${esc(c.name)}</label>`).join('')}</div>
+        <div class="row r"><button class="g" onclick="closeM()">Cancel</button><button class="b" id="ok">Save</button></div>`, b => {
+        b.querySelector('#sq').onclick = e => { const k = e.target.dataset.q; if (!k) return; b.querySelectorAll('#sl3 input').forEach(i => i.checked = k === 'all' || (k !== 'none' && i.dataset.l === k)); };
+        b.querySelector('#ok').onclick = async () => { const name = b.querySelector('#sn').value.trim(); if (!name) return toast('Enter the subject name.', true);
+          const ids = [...b.querySelectorAll('#sl3 input:checked')].map(i => i.dataset.c);
+          const r = await sb.from('subjects').insert({ school_id: sid, name, code: b.querySelector('#sc').value.trim() || null, is_optional: b.querySelector('#so').checked }).select('id').single();
+          if (r.error) return fail(r.error);
+          if (ids.length) { const l = await link(ids.map(c => ({ class_id: c, subject_id: r.data.id }))); if (l.error) return fail(l.error); }
+          closeM(); toast('Subject added.'); load(); }; }); };
+  }
+  load();
+};
+
+VIEWS['Users Overview'] = async el => {
+  const { data, error } = await sb.from('profiles').select('id,school_id,role,is_active,full_name,login_id,schools:school_id(name)').is('deleted_at', null).order('created_at', { ascending: false }).limit(1000); if (error) throw error;
+  const c = {}; data.forEach(u => c[u.role] = (c[u.role] || 0) + 1); let q = '', rf = '';
+  el.innerHTML = `<h2>Users Overview</h2><div class="cards">${Object.entries(c).map(([k, v]) => `<div class="card"><small>${esc(k)}</small><b>${v}</b></div>`).join('')}</div>
+  <div class="row"><input id="uq" placeholder="Search name, login ID or school"><select id="urf"><option value="">All roles</option>${Object.keys(c).map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join('')}</select></div>
+  <div class="panel tw"><table><thead><tr><th>Name</th><th>Login ID</th><th>Role</th><th>School</th><th>Active</th><th></th></tr></thead><tbody id="ubd"></tbody></table></div><p class="mu" id="unote"></p>`;
+  const draw = () => { const rows = data.filter(u => (!rf || u.role === rf) && `${u.full_name} ${u.login_id} ${u.schools?.name || ''}`.toLowerCase().includes(q));
+    $('#ubd').innerHTML = rows.slice(0, 100).map(u => `<tr data-id="${u.id}"><td>${esc(u.full_name)}</td><td>${esc(u.login_id)}</td><td>${esc(u.role)}</td><td>${esc(u.schools?.name)}</td><td>${u.is_active ? 'yes' : 'no'}</td><td>${u.role === 'master_admin' ? '' : '<button class="g danger">Delete</button>'}</td></tr>`).join('') || '<tr><td colspan="6" class="mu">No users match.</td></tr>';
+    $('#unote').textContent = `Showing ${Math.min(100, rows.length)} of ${rows.length} matching users (up to 1,000 newest are loaded).`; };
+  draw(); $('#uq').oninput = e => { q = e.target.value.toLowerCase(); draw(); }; $('#urf').onchange = e => { rf = e.target.value; draw(); };
+  $('#ubd').onclick = async e => { if (e.target.tagName !== 'BUTTON') return; const u = data.find(x => x.id === e.target.closest('tr').dataset.id); if (!u) return;
+    if (!confirm(`Delete ${u.full_name || u.login_id} (${u.role}${u.schools?.name ? ', ' + u.schools.name : ''})?\n\nTheir login will stop working. This cannot be undone from this screen.`)) return;
+    try { await fn('admin-users', { action: 'set_status', school_id: u.school_id, user_id: u.id, status: 'deleted' }); toast('User deleted.'); VIEWS['Users Overview'](el); } catch (x) { toast(x.message, true); } };
+};
+VIEWS.Announcements = async el => {
+  const { data, error } = await sb.from('global_announcements').select('id,title,body,publish_at,expires_at').is('deleted_at', null).order('publish_at', { ascending: false }).limit(50); if (error) throw error;
+  el.innerHTML = `<h2>Announcements</h2><div class="panel"><label>Title</label><input id="at" style="width:100%"><label>Message</label><textarea id="ab" rows="3" style="width:100%"></textarea><div class="row"><span class="mu">Sent to all schools.</span><button class="b" id="as">Publish</button></div></div><div class="panel">${tbl(['Published', 'Title', 'Message'], data.map(a => [fmt(a.publish_at), a.title, a.body]))}</div>`;
+  $('#as').onclick = async () => { const title = $('#at').value.trim(), body = $('#ab').value.trim(); if (title.length < 2 || !body) return toast('Add a title and a message.', true);
+    const { error } = await sb.from('global_announcements').insert({ title, body, to_all: true, created_by: ctx.user_id }); if (error) return toast(error.message, true); toast('Published.'); VIEWS.Announcements(el); };
+};
+const SETTINGS_HTML = () => `<div class="grid2"><div class="panel"><h3>Subscription &amp; billing defaults</h3>
+  <label>Warn when a subscription ends within (days)</label><input id="pr1" type="number" min="1" max="365" value="${PREF.expiry_reminder_days}">
+  <label>Grace period after the end date (days)</label><input id="pr2" type="number" min="0" max="90" value="${PREF.grace_days}">
+  <label>Default subscription length</label><select id="pr3">${[1, 3, 6, 12, 24].map(n => `<option value="${n}" ${PREF.default_months === n ? 'selected' : ''}>${n === 12 ? '1 year' : n === 24 ? '2 years' : n + ' month' + (n > 1 ? 's' : '')}</option>`).join('')}</select>
+  <p class="mu">The reminder and grace days control the “Ends soon” and “Grace period” labels in Subscriptions &amp; Billing. Locking a school is still decided by each subscription’s auto-lock switch.</p>
+  <div class="row r"><button class="b" id="prs">Save</button></div></div>
+  <div class="panel"><h3>Session &amp; security</h3>
+  <label>Sign out automatically after inactivity</label><select id="pr4">${[10, 15, 30, 60, 120].map(n => `<option value="${n}" ${PREF.idle_minutes === n ? 'selected' : ''}>${n} minutes</option>`).join('')}</select>
+  <div class="row"><button class="b" id="pr5">Save</button><button class="g" id="pr6">Sign out on all other devices</button></div>
+  <h3>Your account</h3><p>Login ID: <b>${esc(ctx.login_id)}</b><br>Today: <b>${esc(bsLong(todayAD()))} BS</b> (AD ${todayAD()})</p>
+  <p class="mu">If today’s Nepali date above does not match your patro, tell your developer so the calendar table can be corrected.</p></div></div>`;
+function settingsWire() {
+  $('#prs').onclick = () => { const a = +$('#pr1').value, g = +$('#pr2').value; if (!(a >= 1) || !(g >= 0)) return toast('Enter valid numbers of days.', true); savePrefs({ expiry_reminder_days: a, grace_days: g, default_months: +$('#pr3').value }); };
+  $('#pr5').onclick = () => savePrefs({ idle_minutes: +$('#pr4').value });
+  $('#pr6').onclick = async () => { if (!confirm('Sign out every other browser and device? This one stays signed in.')) return; const { error } = await sb.auth.signOut({ scope: 'others' }); error ? toast(error.message, true) : toast('Other devices were signed out.'); };
+}
+VIEWS.Settings = async el => {
+  el.innerHTML = `<h2>Settings</h2><div class="panel" style="max-width:560px"><h3>Secret recovery codes (3)</h3><p class="mu">Used on the Forgot Password form. You keep three codes and each works once. Codes are stored scrambled, so existing ones cannot be shown again. Generate three new codes, or choose your own. Either way, all older codes stop working.</p><label>Your recovery phone number</label><input id="sp1" inputmode="tel" placeholder="+977..."><div class="row"><button class="b" id="sc">Generate 3 new codes</button><button class="g" id="so">Choose my own codes</button></div><p class="mu" id="sl"></p></div>${SETTINGS_HTML()}`;
+  const left = async () => { const { count, error } = await sb.from('master_recovery_codes').select('id', { count: 'exact', head: true }).is('used_at', null); if (!error && count != null) $('#sl').textContent = `Unused codes: ${count} of 3.`; }; left(); settingsWire();
+  const phone = () => { const v = $('#sp1').value.replace(/[ -]/g, ''); if (!/^\+?[0-9]{7,15}$/.test(v)) { toast('Enter your recovery phone number first.', true); return null; } return v; };
+  $('#sc').onclick = async () => { const ph = phone(); if (!ph || !confirm('This replaces all your current codes. Continue?')) return; const { data, error } = await sb.rpc('master_generate_recovery_codes', { p_phone: ph, p_count: 3 }); if (error) return toast(error.message, true);
+    modal('Your 3 secret codes', `<p><b>Save these now.</b> Each works once. They cannot be shown again.</p><div class="secret">${data.map(esc).join('<br>')}</div><div class="row r"><button class="b" onclick="closeM()">I have saved them</button></div>`); left(); };
+  $('#so').onclick = () => { const ph = phone(); if (!ph) return;
+    modal('Choose your 3 codes', `<p class="mu">Each code: 10 to 20 letters or digits, with at least one letter and one digit. Letter case does not matter. The three must be different.</p><label>Code 1</label><input class="oc" autocomplete="off"><label>Code 2</label><input class="oc" autocomplete="off"><label>Code 3</label><input class="oc" autocomplete="off"><div class="row r"><button class="g" onclick="closeM()">Cancel</button><button class="b" id="ok">Save codes</button></div>`,
+      b => b.querySelector('#ok').onclick = async () => { const codes = [...b.querySelectorAll('.oc')].map(i => i.value.trim());
+        if (codes.some(c => !/^[A-Za-z0-9 -]{10,24}$/.test(c))) return toast('Each code needs 10 to 20 letters or digits.', true);
+        const { error } = await sb.rpc('master_set_recovery_codes', { p_phone: ph, p_codes: codes }); if (error) return toast(error.message, true); closeM(); toast('Your 3 codes were saved. Keep them safe.'); left(); }); };
+};
+VIEWS['Change Password'] = async el => {
+  el.innerHTML = `<h2>Change Password</h2><div class="panel" style="max-width:420px"><label>Current Password</label><input id="p0" type="password" style="width:100%"><label>New Password</label><input id="p1" type="password" style="width:100%"><label>Re-enter New Password</label><input id="p2" type="password" style="width:100%"><p class="mu">${PW_HINT}</p><button class="b" id="ps">Submit</button></div>`;
+  $('#ps').onclick = async () => { const [a, b, c] = ['#p0', '#p1', '#p2'].map(s => $(s).value);
+    if (!strong(b)) return toast(PW_HINT, true); if (b !== c) return toast('New passwords do not match.', true); if (a === b) return toast('Choose a different password.', true);
+    const chk = await sb.auth.signInWithPassword({ email: `${ctx.login_id}@${LOGIN_EMAIL_DOMAIN}`, password: a }); if (chk.error) return toast('Current password is incorrect.', true);
+    const { error } = await sb.auth.updateUser({ password: b }); if (error) return toast(error.message, true);
+    await sb.rpc('log_event', { p_action: 'password_changed' }); ['#p0', '#p1', '#p2'].forEach(s => $(s).value = ''); toast('Password changed.'); };
+};
+
+// ===================== START =====================
+showPublic();
+sb.auth.getSession().then(({ data: { session } }) => session && boot());
+</script>
+</body>
+</html>

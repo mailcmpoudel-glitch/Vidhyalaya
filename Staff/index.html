@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vidhyalaya · Staff, Student &amp; Parent Login</title>
+<style>
+:root{--p:#2b592c;--pd:#1d3d1e;--pl:#e7f0e7;--bg:#f6f9f6;--sf:#fff;--tx:#14231a;--mu:#5b6b5f;--bd:#d8e2d8;--er:#b3261e;--pt:#fff}
+@media(prefers-color-scheme:dark){:root{--p:#6fae70;--pd:#a8d5a9;--pl:#1c2d1d;--bg:#0e170f;--sf:#152216;--tx:#e8efe8;--mu:#9ab09b;--bd:#2a3d2b;--er:#f2b8b5;--pt:#0e170f}}
+*{box-sizing:border-box}html,body{margin:0}body{font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+header{position:sticky;top:0;z-index:5;background:var(--sf);border-bottom:1px solid var(--bd);display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 16px}
+.brand{font-weight:800;font-size:18px;color:var(--p);display:flex;align-items:center;gap:8px}.brand img{height:28px;border-radius:6px}
+nav{display:flex;flex-wrap:wrap;gap:2px;flex:1}nav button{background:none;border:0;padding:8px 11px;border-radius:8px;color:var(--tx);cursor:pointer;font:inherit}
+nav button:hover{background:var(--pl)}nav button.on{background:var(--p);color:var(--pt)}
+input,select,textarea{font:inherit;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);max-width:100%}
+.b{background:var(--p);color:var(--pt);border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font:inherit;font-weight:600}
+.g{background:none;border:1px solid var(--bd);border-radius:8px;padding:6px 10px;color:var(--tx);cursor:pointer;font:inherit}.danger{border-color:var(--er);color:var(--er)}
+main{max-width:1150px;margin:0 auto;padding:20px 16px 60px}
+.login{max-width:380px;margin:8vh auto}.login input{width:100%;margin:4px 0 10px}.login h1{color:var(--p);margin:0 0 4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+.card,.panel{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:14px}.card small{color:var(--mu)}.card b{display:block;font-size:24px;color:var(--p)}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--bd);vertical-align:top}th{color:var(--mu);font-size:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.row.r{justify-content:flex-end}.acts{display:flex;gap:4px;flex-wrap:wrap}
+.banner{background:var(--pd);color:var(--pt);padding:8px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}.banner.warn{background:var(--er);color:#fff}
+dialog{border:1px solid var(--bd);border-radius:14px;background:var(--sf);color:var(--tx);max-width:520px;width:92vw;padding:18px}dialog::backdrop{background:#0008}
+dialog label,.panel label{display:block;margin:8px 0 2px;font-size:13px;color:var(--mu)}dialog input,dialog select,dialog textarea{width:100%}
+#toast{position:fixed;bottom:16px;left:50%;transform:translate(-50%,80px);background:var(--pd);color:var(--pt);padding:10px 16px;border-radius:10px;transition:.25s;z-index:20;max-width:90vw}
+#toast.show{transform:translate(-50%,0)}#toast.bad{background:var(--er);color:#fff}
+.secret{font:700 18px ui-monospace,monospace;background:var(--pl);padding:10px;border-radius:8px;word-break:break-all}.hide{display:none!important}.mu{color:var(--mu)}
+.chip{display:inline-block;background:var(--pl);border:1px solid var(--bd);border-radius:999px;padding:1px 10px;margin:1px 0}.chip small{color:var(--mu)}
+</style>
+</head>
+<body>
+<div id="ban"></div>
+<header><div class="brand" id="brand">Vidhyalaya</div><nav id="nav"></nav></header>
+<main id="main"></main>
+<dialog id="modal"><h3 id="mtitle" style="margin-top:0"></h3><div id="mbody"></div></dialog>
+<div id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+<script>
+// ===== CONFIG: same values as master-admin.html =====
+const SUPABASE_URL = 'https://uurifilembwckvarddff.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_Odinjrd7pODC4XEbtprvwA_E0NNX4O3';
+const LOGIN_EMAIL_DOMAIN = 'vidhyalaya.app.test';
+// Schools log in with the password the Master Admin created, and keep using it.
+// FORCE_PASSWORD_CHANGE: true = users must choose their own password on first login.
+// ALLOW_PASSWORD_CHANGE: true = show the "Change Password" tab. When a school's admin changes their password,
+// the Master Admin's Schools table is updated automatically (needs vidhyalaya_setup.sql).
+const BUILD = '2026-12-01-e';   // shown on the login page so you can tell which copy is live
+const FORCE_PASSWORD_CHANGE = false;   // no longer used
+const ALLOW_PASSWORD_CHANGE = true;
+// =====================================================
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let ctx = null, idleT, imp = null;
+// storage can be blocked inside Google Apps Script frames: never let that crash the page
+const store = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } }, del: k => { try { sessionStorage.removeItem(k); } catch { } } };
+const today = () => new Date(Date.now() + 5.75 * 3600e3).toISOString().slice(0, 10);   // Nepal date (AD)
+const money = n => 'NPR ' + Number(n || 0).toLocaleString();
+const fmt = d => d ? new Date(d).toLocaleString() : '';
+const nm = s => s ? `${s.first_name || ''} ${s.last_name || ''}`.trim() : '';
+function toast(m, bad) { const t = $('#toast'); t.textContent = m; t.className = 'show' + (bad ? ' bad' : ''); clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', 5000); }
+function modal(title, html, open) { $('#mtitle').textContent = title; $('#mbody').innerHTML = html; $('#modal').showModal(); open && open($('#mbody')); }
+const closeM = () => $('#modal').close();
+function tbl(cols, rows) { return `<div class="tw"><table><thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length}" class="mu">Nothing here yet.</td></tr>`}</tbody></table></div>`; }
+async function fn(name, body) {
+  const { data: { session } } = await sb.auth.getSession();
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + session?.access_token }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Request failed'); return j;
+}
+function secret(title, login, pw) {
+  modal(title, `<p>Login ID: <b>${esc(login)}</b></p><p>Temporary password (shown <b>once</b>):</p><div class="secret">${esc(pw)}</div><div class="row r"><button class="g" id="cp">Copy</button><button class="b" onclick="closeM()">Done</button></div>`,
+    b => b.querySelector('#cp').onclick = () => navigator.clipboard.writeText(pw).then(() => toast('Copied')));
+}
+const strong = p => p.length >= 8 && /[a-z]/.test(p) && /[A-Z]/.test(p) && /[0-9]/.test(p);
+const PW_HINT = 'At least 8 characters with upper-case, lower-case and a digit.';
+const LEVELS = ['pre_primary', 'primary', 'lower_secondary', 'secondary', 'higher_secondary'];
+const ROLE_LABEL = { school_admin: 'School Admin', principal: 'Principal', vice_principal: 'Vice Principal', coordinator: 'Co-ordinator', accountant: 'Accountant', teacher: 'Teacher', student: 'Student', parent: 'Parent' };
+
+// ===================== SHARED HELPERS (classes, sections, subjects, students) =====================
+// ADM = the administrative roles. They can manage classes, sections, subjects, students and teacher assignments.
+const ADM = ['school_admin', 'principal', 'vice_principal', 'coordinator', 'accountant'];
+const isAdm = () => ADM.includes(ctx?.role);
+const LEVEL_LABEL = { pre_primary: 'Pre-primary', primary: 'Primary', lower_secondary: 'Lower secondary', secondary: 'Secondary', higher_secondary: 'Higher secondary' };
+const STD_CLASSES = [['Nursery', -3, 'pre_primary'], ['LKG', -2, 'pre_primary'], ['UKG', -1, 'pre_primary'],
+  ...[1, 2, 3, 4, 5].map(n => ['Class ' + n, n, 'primary']), ...[6, 7, 8].map(n => ['Class ' + n, n, 'lower_secondary']),
+  ...[9, 10].map(n => ['Class ' + n, n, 'secondary']), ...[11, 12].map(n => ['Class ' + n, n, 'higher_secondary'])];
+const classKey = c => (c.grade_no ?? c.name) + '|' + (c.stream || '').trim().toLowerCase();
+const className = g => g.main.name + (g.main.stream ? ' · ' + g.main.stream : '');
+// One entry per class (even if the database holds look-alike rows), with its sections attached once each.
+function groupClasses(cls, sec) {
+  const idx = {}, out = [];
+  cls.forEach(c => { const k = classKey(c); if (!(k in idx)) { idx[k] = out.length; out.push({ main: c, ids: [] }); } out[idx[k]].ids.push(c.id); });
+  out.forEach(g => { const seen = new Set(); g.secs = (sec || []).filter(s => g.ids.includes(s.class_id)).filter(s => { const n = String(s.name).trim().toLowerCase(); if (seen.has(n)) return false; seen.add(n); return true; }); });
+  return out;
+}
+const linkCS = async rows => { let r = await sb.from('class_subjects').insert(rows.map(x => ({ school_id: ctx.school_id, ...x }))); if (r.error && /school_id/.test(r.error.message)) r = await sb.from('class_subjects').insert(rows); return r; };
+const loadStructure = async () => {
+  const [a, b, c, d] = await Promise.all([
+    sb.from('classes').select('id,name,grade_no,level,stream,sort_order').is('deleted_at', null).order('sort_order').order('grade_no'),
+    sb.from('sections').select('id,name,capacity,class_id').is('deleted_at', null).order('name'),
+    sb.from('subjects').select('id,name,code,is_optional').is('deleted_at', null).order('name'),
+    sb.from('class_subjects').select('class_id,subject_id')]);
+  const bad = [a, b, c, d].find(r => r.error); if (bad) throw bad.error;
+  return { cls: a.data, sec: b.data, sub: c.data, cs: d.data, G: groupClasses(a.data, b.data) };
+};
+const subsOfGroup = (cs, g) => [...new Set(cs.filter(x => g.ids.includes(x.class_id)).map(x => x.subject_id))];
+const quickPicks = `<div class="row" data-q>${[['all', 'All'], ['none', 'None'], ...Object.entries(LEVEL_LABEL)].map(([k, v]) => `<button type="button" class="g" data-q="${k}">${v}</button>`).join('')}</div>`;
+
+async function nextRoll(sectionId) {
+  const { data } = await sb.from('enrollments').select('roll_no').eq('academic_year_id', ctx.current_year_id).eq('section_id', sectionId).order('roll_no', { ascending: false }).limit(1);
+  return (data?.[0]?.roll_no || 0) + 1;
+}
+// Add a student and place them in a class + section for the current year.
+function addStudentModal(G, preset, done) {
+  const Y = ctx.current_year_id; if (!Y) return toast('Set a current academic year first (Academic Year tab).', true); if (!G.length) return toast('Add a class first.', true);
+  modal('Add student', `<label>Admission no.</label><input id="sa1"><label>First name</label><input id="sa2"><label>Last name</label><input id="sa3">
+    <label>Gender (optional)</label><select id="sa4"><option value="">Not set</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option></select>
+    <label>Class</label><select id="sa5">${G.map((g, i) => `<option value="${i}" ${preset === g ? 'selected' : ''}>${esc(className(g))}</option>`).join('')}</select><label>Section</label><select id="sa6"></select>
+    <div class="row r"><button class="g" onclick="closeM()">Cancel</button><button class="b" id="ok">Save student</button></div>`, b => {
+    const sync = () => b.querySelector('#sa6').innerHTML = G[b.querySelector('#sa5').value].secs.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('') || '<option value="">No sections yet</option>';
+    b.querySelector('#sa5').onchange = sync; sync();
+    b.querySelector('#ok').onclick = async () => { const v = s => b.querySelector(s).value.trim(), g = G[v('#sa5')], sid = v('#sa6');
+      if (!v('#sa1') || !v('#sa2')) return toast('Admission no. and first name are required.', true); if (!sid) return toast('Add a section to this class first (Classes → Add section).', true);
+      const s = await sb.from('students').insert({ school_id: ctx.school_id, admission_no: v('#sa1'), first_name: v('#sa2'), last_name: v('#sa3'), gender: v('#sa4') || null, status: 'active' }).select('id').single();
+      if (s.error) return toast(/duplicate|unique/i.test(s.error.message) ? 'That admission number already exists.' : s.error.message, true);
+      const e = await sb.from('enrollments').insert({ school_id: ctx.school_id, academic_year_id: Y, student_id: s.data.id, class_id: g.secs.find(x => x.id === sid).class_id, section_id: sid, roll_no: await nextRoll(sid) });
+      if (e.error) return toast('Student saved, but could not be placed in the section: ' + e.error.message, true);
+      closeM(); toast('Student added.'); done(); }; });
+}
+// Place an existing student in (or move them to) a class + section for the current year.
+function placeStudentModal(stu, cur, G, done) {
+  const Y = ctx.current_year_id; if (!Y) return toast('Set a current academic year first.', true); if (!G.length) return toast('Add a class first.', true);
+  const at = cur ? G.findIndex(g => g.ids.includes(cur.class_id)) : 0;
+  modal(`${cur ? 'Change' : 'Assign'} section · ${nm(stu)}`, `<label>Class</label><select id="pc1">${G.map((g, i) => `<option value="${i}" ${i === at ? 'selected' : ''}>${esc(className(g))}</option>`).join('')}</select><label>Section</label><select id="pc2"></select>
+    <div class="row r"><button class="g" onclick="closeM()">Cancel</button><button class="b" id="ok">Save</button></div>`, b => {
+    const sync = () => { const g = G[b.querySelector('#pc1').value]; b.querySelector('#pc2').innerHTML = g.secs.map(s => `<option value="${s.id}" ${cur?.section_id === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('') || '<option value="">No sections yet</option>'; };
+    b.querySelector('#pc1').onchange = sync; sync();
+    b.querySelector('#ok').onclick = async () => { const g = G[b.querySelector('#pc1').value], sid = b.querySelector('#pc2').value; if (!sid) return toast('Add a section to this class first.', true);
+      const f = { class_id: g.secs.find(x => x.id === sid).class_id, section_id: sid }; if (!cur || cur.section_id !== sid) f.roll_no = await nextRoll(sid);
+      const r = cur ? await sb.from('enrollments').update(f).eq('id', cur.id) : await sb.from('enrollments').insert({ ...f, school_id: ctx.school_id, academic_year_id: Y, student_id: stu.id });
+      if (r.error) return toast(r.error.message, true); closeM(); toast('Saved.'); done(); }; });
+}
+// Create a login user (any role you are allowed to manage). The Edge Function decides what each role may create.
+async function userAddModal(allowed, done) {
+  const { data: stu } = await sb.from('students').select('id,admission_no,first_name,last_name').order('admission_no').limit(500);
+  modal('Add user', `<label>Role</label><select id="ur">${allowed.map(r => `<option value="${r}">${esc(ROLE_LABEL[r])}</option>`).join('')}</select>
+      <label>Login ID (lowercase letters, digits, . _ -)</label><input id="ul"><label>Full name</label><input id="un"><label>Phone (used for password requests)</label><input id="up" inputmode="tel">
+      <div id="x-co" class="hide"><label>Level (co-ordinator)</label><select id="ulv">${LEVELS.map(l => `<option>${l}</option>`).join('')}</select></div>
+      <div id="x-st" class="hide"><label>Admission no.</label><input id="ua1"><label>First name</label><input id="ua2"><label>Last name</label><input id="ua3"></div>
+      <div id="x-pa" class="hide"><label>Child</label><select id="uc">${(stu || []).map(s => `<option value="${s.id}">${esc(s.admission_no + ' · ' + nm(s))}</option>`).join('')}</select><label>Relation</label><input id="urel" value="Guardian"></div>
+      <label>Password (leave empty to generate one)</label><input id="upw" type="password"><div class="row r"><button class="g" onclick="closeM()">Cancel</button><button class="b" id="ok">Create</button></div>`, b => {
+    const sync = () => { const r = b.querySelector('#ur').value; b.querySelector('#x-co').classList.toggle('hide', r !== 'coordinator'); b.querySelector('#x-st').classList.toggle('hide', r !== 'student'); b.querySelector('#x-pa').classList.toggle('hide', r !== 'parent'); };
+    b.querySelector('#ur').onchange = sync; sync();
+    b.querySelector('#ok').onclick = async () => { const v = s => b.querySelector(s).value.trim(), role = v('#ur'), pw = b.querySelector('#upw').value;
+      if (pw && !strong(pw)) return toast(PW_HINT, true);
+      const body = { action: 'create_user', school_id: ctx.school_id, role, login_id: v('#ul').toLowerCase(), full_name: v('#un'), phone: v('#up').replace(/[ -]/g, '') || undefined, password: pw || undefined };
+      if (role === 'coordinator') body.level_scope = v('#ulv'); if (role === 'student') body.student = { admission_no: v('#ua1'), first_name: v('#ua2'), last_name: v('#ua3') };
+      if (role === 'parent') { body.link_student_id = v('#uc'); body.relation = v('#urel'); }
+      try { const r = await fn('admin-users', body); r.temp_password ? secret('User created', r.login_id, r.temp_password) : closeM(); toast('User created.'); done(); } catch (x) { toast(x.message, true); } }; });
+}
+
+// ===================== TAB DEFINITIONS =====================
+// kinds: list (table + optional add form) | custom (a VIEWS function)
+// add.fields: t = text | number | date | textarea | select (o = options) | ref ([table, labelCol])
+const TABS = {
+  home: { l: 'Home', i: '🏠', k: 'custom' },
+  classes: { l: 'Classes', i: '🏫', table: 'classes', select: 'name,grade_no,level,stream', order: ['sort_order', true], cols: ['Class', 'Grade no.', 'Level', 'Stream'], row: r => [r.name, r.grade_no, r.level, r.stream],
+    add: { fields: [{ k: 'name', l: 'Class name', t: 'text' }, { k: 'grade_no', l: 'Grade number (Nursery -3, LKG -2, UKG -1)', t: 'number' }, { k: 'level', l: 'Level', t: 'select', o: LEVELS }, { k: 'stream', l: 'Stream (11-12 only)', t: 'text', opt: 1 }] } },
+  sections: { l: 'Sections', i: '🔤', table: 'sections', select: 'name,capacity,classes(name)', cols: ['Class', 'Section', 'Capacity'], row: r => [r.classes?.name, r.name, r.capacity],
+    add: { fields: [{ k: 'class_id', l: 'Class', t: 'ref', ref: ['classes', 'name'] }, { k: 'name', l: 'Section name', t: 'text' }, { k: 'capacity', l: 'Capacity', t: 'number', opt: 1 }] } },
+  subjects: { l: 'Subjects', i: '📘', table: 'subjects', select: 'name,code,is_optional', order: ['name', true], cols: ['Subject', 'Code', 'Optional'], row: r => [r.name, r.code, r.is_optional ? 'Yes' : ''],
+    add: { fields: [{ k: 'name', l: 'Subject name', t: 'text' }, { k: 'code', l: 'Code', t: 'text', opt: 1 }] } },
+  students: { l: 'Students', i: '🎓', table: 'students', select: 'admission_no,first_name,last_name,gender,status,phone', order: ['admission_no', true], cols: ['Adm. no.', 'Name', 'Gender', 'Status', 'Phone'], row: r => [r.admission_no, nm(r), r.gender, r.status, r.phone] },
+  users: { l: 'Users', i: '👥', k: 'custom' },
+  years: { l: 'Academic Year', i: '🗂️', k: 'custom' },
+  enroll: { l: 'Enrollment', i: '🧑‍🎓', k: 'custom' },
+  assign: { l: 'Teacher Assignment', i: '🧑‍🏫', k: 'custom' },
+  routine: { l: 'Routine', i: '🗓️', k: 'custom' },
+  curriculum: { l: 'Curriculum', i: '📐', k: 'custom' },
+  marks: { l: 'Marks Entry', i: '✏️', k: 'custom' },
+  publish: { l: 'Results Admin', i: '📤', k: 'custom' },
+  feeset: { l: 'Fee Setup', i: '🏷️', k: 'custom' },
+  receipts: { l: 'Receipts', i: '🧾', k: 'custom' },
+  notices: { l: 'Notices', i: '📢', table: 'notices', select: 'title,body,publish_at,audience', order: ['publish_at', false], cols: ['Title', 'Message', 'Published', 'For'], row: r => [r.title, r.body, fmt(r.publish_at), r.audience],
+    add: { fields: [{ k: 'title', l: 'Title', t: 'text' }, { k: 'body', l: 'Message', t: 'textarea' }], extra: () => ({ audience: 'school', created_by: ctx.user_id }), roles: ['school_admin', 'principal', 'vice_principal'] } },
+  events: { l: 'Events', i: '📅', table: 'events', select: 'title,starts_on,ends_on,is_holiday', order: ['starts_on', false], cols: ['Event', 'From', 'To', 'Holiday'], row: r => [r.title, r.starts_on, r.ends_on, r.is_holiday ? 'Yes' : ''],
+    add: { fields: [{ k: 'title', l: 'Title', t: 'text' }, { k: 'starts_on', l: 'Starts on (AD)', t: 'date' }, { k: 'ends_on', l: 'Ends on (AD)', t: 'date', opt: 1 }], extra: () => ({ created_by: ctx.user_id }), roles: ['school_admin', 'principal', 'vice_principal'] } },
+  exams: { l: 'Exams', i: '📝', table: 'exams', select: 'name,kind,starts_on,ends_on,marks_locked,results_published', order: ['starts_on', false], cols: ['Exam', 'Kind', 'From', 'To', 'Locked', 'Published'], row: r => [r.name, r.kind, r.starts_on, r.ends_on, r.marks_locked ? 'Yes' : '', r.results_published ? 'Yes' : ''],
+    add: { fields: [{ k: 'name', l: 'Exam name', t: 'text' }, { k: 'kind', l: 'Kind', t: 'select', o: ['unit_test', 'first_terminal', 'second_terminal', 'third_terminal', 'final', 'other'] }, { k: 'starts_on', l: 'Starts on', t: 'date', opt: 1 }, { k: 'ends_on', l: 'Ends on', t: 'date', opt: 1 }], extra: () => ({ academic_year_id: ctx.current_year_id, created_by: ctx.user_id }), roles: ['school_admin', 'principal', 'vice_principal', 'coordinator'] } },
+  results: { l: 'Results', i: '📊', table: 'results', select: 'percentage,gpa,grade,rank_in_class,result_status,students(first_name,last_name),exams(name)', order: ['created_at', false], cols: ['Exam', 'Student', '%', 'GPA', 'Grade', 'Rank', 'Result'], row: r => [r.exams?.name, nm(r.students), r.percentage, r.gpa, r.grade, r.rank_in_class, r.result_status] },
+  timetable: { l: 'Routine', i: '🗓️', table: 'timetable_entries', select: 'weekday,period_no,room,classes(name),sections(name),subjects(name)', order: ['period_no', true], cols: ['Day', 'Period', 'Class', 'Subject', 'Room'], row: r => [r.weekday, r.period_no, `${r.classes?.name || ''} ${r.sections?.name || ''}`, r.subjects?.name, r.room],
+    filter: (q) => ctx.role === 'teacher' ? q.eq('teacher_id', ctx.user_id) : q },
+  attendance: { l: 'Attendance', i: '✅', k: 'custom' },
+  myatt: { l: 'Attendance', i: '✅', table: 'student_attendance', select: 'attendance_date,status,remarks,students(first_name,last_name)', order: ['attendance_date', false], cols: ['Date', 'Student', 'Status', 'Remarks'], row: r => [r.attendance_date, nm(r.students), r.status, r.remarks] },
+  homework: { l: 'Homework', i: '📚', table: 'homework', select: 'title,body,due_date,classes(name),subjects(name)', order: ['due_date', false], cols: ['Class', 'Subject', 'Title', 'Details', 'Due'], row: r => [r.classes?.name, r.subjects?.name, r.title, r.body, r.due_date] },
+  assignments: { l: 'Assignments', i: '📥', table: 'assignments', select: 'title,instructions,due_at,max_marks,classes(name),subjects(name)', order: ['due_at', false], cols: ['Class', 'Subject', 'Title', 'Due', 'Max marks'], row: r => [r.classes?.name, r.subjects?.name, r.title, fmt(r.due_at), r.max_marks] },
+  fees: { l: 'Fees', i: '💰', k: 'custom' },
+  invoices: { l: 'Dues', i: '🧾', table: 'invoices', select: 'invoice_no,period_label,total,paid_amount,status,due_date,students(first_name,last_name)', order: ['issue_date', false], cols: ['Invoice', 'Student', 'Period', 'Total', 'Paid', 'Status', 'Due'], row: r => [r.invoice_no, nm(r.students), r.period_label, money(r.total), money(r.paid_amount), r.status, r.due_date] },
+  daybook: { l: 'Day Book', i: '📒', table: 'ledger_entries', select: 'entry_date,type,category,description,amount,method', filter: q => q.is('deleted_at', null), order: ['entry_date', false], cols: ['Date', 'Type', 'Category', 'Details', 'Amount', 'Method'], row: r => [r.entry_date, r.type, r.category, r.description, money(r.amount), r.method] },
+  salary: { l: 'Salary', i: '💼', table: 'salary_sheets', select: 'year,month,basic,allowance,deductions,tax,net_pay,status,staff(full_name)', order: ['year', false], cols: ['Staff', 'Year/Month', 'Basic', 'Allowance', 'Deductions', 'Tax', 'Net pay', 'Status'], row: r => [r.staff?.full_name, `${r.year}/${r.month}`, money(r.basic), money(r.allowance), money(r.deductions), money(r.tax), money(r.net_pay), r.status] },
+  audit: { l: 'Audit Log', i: '🔎', table: 'audit_log', select: 'created_at,action,table_name,actor_role', order: ['id', false], cols: ['When', 'Action', 'Table', 'Role'], row: r => [fmt(r.created_at), r.action, r.table_name, r.actor_role] },
+  pw: { l: 'Change Password', i: '🔑', k: 'custom' },
+  logout: { l: 'Logout', i: '🚪', k: 'custom' }
+};
+
+// ===================== ROLE_CONFIG: edit THIS to change tabs per role =====================
+// tabs = ids from TABS above, in display order. cards = Home counters [label, table].
+const COMMON = ['pw', 'logout'];
+const ROLE_CONFIG = {
+  school_admin: { tabs: ['home', 'years', 'classes', 'subjects', 'students', 'users', 'enroll', 'assign', 'routine', 'notices', 'events', 'exams', 'curriculum', 'publish', 'results', 'audit', 'feeset', 'receipts', 'homework', 'assignments', ...COMMON], cards: [['Students', 'students'], ['Classes', 'classes'], ['Sections', 'sections'], ['Subjects', 'subjects']] },
+  principal: { tabs: ['home', 'years', 'classes', 'subjects', 'users', 'students', 'enroll', 'assign', 'routine', 'notices', 'events', 'exams', 'curriculum', 'publish', 'results', 'feeset', 'receipts', 'homework', 'assignments', ...COMMON], cards: [['Students', 'students'], ['Exams', 'exams'], ['Notices', 'notices']] },
+  vice_principal: { tabs: ['home', 'users', 'students', 'enroll', 'assign', 'classes', 'subjects', 'routine', 'notices', 'exams', 'curriculum', 'publish', 'results', 'feeset', 'receipts', 'homework', 'assignments', ...COMMON], cards: [['Students', 'students'], ['Classes', 'classes']] },
+  coordinator: { tabs: ['home', 'classes', 'subjects', 'students', 'assign', 'routine', 'exams', 'curriculum', 'marks', 'publish', 'results', 'notices', 'homework', 'assignments', ...COMMON], cards: [['Students (my level)', 'students'], ['Exams', 'exams']] },
+  accountant: { tabs: ['home', 'fees', 'feeset', 'invoices', 'daybook', 'salary', 'classes', 'subjects', 'students', 'assign', 'receipts', ...COMMON], cards: [['Invoices', 'invoices'], ['Day book entries', 'ledger_entries']] },
+  teacher:        { tabs: ['home', 'attendance', 'marks', 'timetable', 'homework', 'assignments', 'notices', ...COMMON], cards: [['My students', 'students'], ['Homework', 'homework'], ['Assignments', 'assignments']] },
+  student:        { tabs: ['home', 'timetable', 'myatt', 'homework', 'assignments', 'results', 'invoices', 'notices', 'receipts', ...COMMON], cards: [['Homework', 'homework'], ['Notices', 'notices']] },
+  parent:         { tabs: ['home', 'timetable', 'myatt', 'homework', 'results', 'invoices', 'notices', 'receipts', ...COMMON], cards: [['Homework', 'homework'], ['Notices', 'notices']] }
+};
+const MANAGE = { school_admin: ['principal', 'vice_principal', 'coordinator', 'accountant', 'teacher', 'student', 'parent'], principal: ['vice_principal', 'coordinator', 'accountant', 'teacher', 'student', 'parent'], vice_principal: ['teacher', 'student', 'parent'], coordinator: ['teacher'] };
+
+// ===================== AUTH =====================
+function showLogin() {
+  ctx = null; $('#nav').innerHTML = ''; $('#ban').innerHTML = ''; $('#brand').textContent = 'Vidhyalaya';
+  $('#main').innerHTML = `<form class="login panel" id="lf" autocomplete="off"><h1>Sign in</h1><p class="mu">Staff, students and parents use the ID given by their school.</p>
+    <label>ID</label><input id="lid" required><label>Password</label><input id="lpw" type="password" required><button class="b" style="width:100%">Login</button>
+    <p><a href="#" id="fp" class="mu">Forgot password?</a></p><p class="mu" style="font-size:11px;margin:0">Version ${BUILD}</p></form>`;
+  $('#lf').onsubmit = async e => {
+    e.preventDefault(); const id = $('#lid').value.trim().toLowerCase(), pw = $('#lpw').value;
+    const pre = await sb.rpc('auth_precheck', { p_login_id: id });
+    if (pre.data?.locked) return toast(`Too many failed attempts. Try again in ${Math.ceil(pre.data.retry_after_seconds / 60)} minute(s).`, true);
+    const { error } = await sb.auth.signInWithPassword({ email: `${id}@${LOGIN_EMAIL_DOMAIN}`, password: pw });
+    if (error) { await sb.rpc('auth_record_failure', { p_login_id: id }); return toast('Incorrect ID or password.', true); }
+    boot();
+  };
+  $('#fp').onclick = e => { e.preventDefault(); modal('Forgot password', `<p>Enter your ID and the phone number your school has on file. Your school admin will be asked to reset your password.</p>
+    <label>ID</label><input id="rid"><label>Phone number</label><input id="rph" inputmode="tel"><div class="row r"><button class="g" onclick="closeM()">Cancel</button><button class="b" id="rs">Send request</button></div>`,
+    b => b.querySelector('#rs').onclick = async () => { await sb.rpc('request_password_reset', { p_login_id: b.querySelector('#rid').value, p_phone: b.querySelector('#rph').value });
+      closeM(); toast('If the details match, your school admin has been notified.'); }); };
+}
+
+async function boot() {
+  const { data: c } = await sb.rpc('my_context');
+  if (!c) { await sb.auth.signOut(); return toast('Account not active.', true); }
+  if (c.role === 'master_admin') { await sb.auth.signOut(); return toast('Master Admin: please use the master admin page.', true); }
+  try { imp = JSON.parse(store.get('vid_imp') || 'null'); } catch { imp = null; }
+  if (!new URLSearchParams(location.search).get('impersonating')) imp = null;
+  ctx = c; if (!imp) sb.rpc('touch_login');
+  const cfg = ROLE_CONFIG[c.role]; if (!cfg) { await sb.auth.signOut(); return toast('No interface for this role.', true); }
+  $('#brand').innerHTML = (c.logo_path ? `<img alt="" src="${esc(sb.storage.from('logos').getPublicUrl(c.logo_path).data.publicUrl)}">` : '') + esc(c.school_name || 'Vidhyalaya') + ` <small class="mu">· ${esc(ROLE_LABEL[c.role])}</small>`;
+  let ban = '';
+  if (imp) ban += `<div class="banner">Viewing as <b>${esc(ROLE_LABEL[imp.role] || imp.role)}</b> of <b>${esc(imp.school)}</b> <button class="g" id="ret" style="color:inherit">Return to Master Admin</button></div>`;
+  if (!c.school_ok) ban += `<div class="banner warn">This school is locked (inactive or subscription expired). You can read records but not change them.</div>`;
+  $('#ban').innerHTML = ban; if (imp) $('#ret').onclick = returnToMaster;
+  // Users always sign in with the password the administrator gave them; no forced change.
+  $('#nav').innerHTML = cfg.tabs.filter(t => ALLOW_PASSWORD_CHANGE || t !== 'pw').map(t => `<button data-t="${t}" title="${esc(TABS[t].l)}">${TABS[t].i} ${esc(TABS[t].l)}</button>`).join('');
+  $('#nav').onclick = e => { const b = e.target.closest('button'); b && go(b.dataset.t); };
+  const mins = c.settings?.session_timeout_minutes || 60;
+  const bump = () => { clearTimeout(idleT); if (!imp) idleT = setTimeout(() => { sb.auth.signOut(); toast('Signed out after inactivity.'); }, mins * 60000); };
+  ['click', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, bump)); bump(); go('home');
+}
+async function returnToMaster() {
+  try { await sb.auth.setSession(imp.master); await sb.rpc('master_end_impersonation', { p_session: imp.id });
+    const back = imp.back; store.del('vid_imp'); location.href = back; } catch (e) { toast(e.message, true); }
+}
+function forceChange() {
+  $('#nav').innerHTML = '';
+  $('#main').innerHTML = `<div class="login panel"><h1>Set a new password</h1><p class="mu">Your password was set by an administrator. Choose your own to continue. ${PW_HINT}</p>
+    <label>New password</label><input id="n1" type="password"><label>Re-enter</label><input id="n2" type="password"><button class="b" id="ns" style="width:100%">Save and continue</button></div>`;
+  $('#ns').onclick = async () => { const a = $('#n1').value; if (!strong(a)) return toast(PW_HINT, true); if (a !== $('#n2').value) return toast('Passwords do not match.', true);
+    const { error } = await sb.auth.updateUser({ password: a }); if (error) return toast(error.message, true);
+    // clear the "must change password" flag: try the safe database function first, then a direct update
+    sb.rpc('vid_vault_sync', { p_password: a });
+    let r = await sb.rpc('vid_clear_must_change');
+    if (r.error) r = await sb.from('profiles').update({ must_change_password: false }).eq('id', ctx.user_id).select('id');
+    if (r.error || (Array.isArray(r.data) && !r.data.length)) return toast('Your password was changed, but the "change password" flag could not be cleared (' + (r.error?.message || 'blocked by database rules') + '). Ask your administrator to run vidhyalaya_setup.sql, then log in with your NEW password.', true);
+    await sb.rpc('log_event', { p_action: 'password_changed' }); boot(); };
+}
+sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT' && !store.get('vid_imp')) showLogin(); });
+
+// ===================== NAVIGATION + GENERIC LIST =====================
+const VIEWS = {};
+async function go(t) {
+  if (t === 'logout') { await sb.rpc('log_event', { p_action: 'logout' }); return sb.auth.signOut(); }
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  const el = $('#main'); el.innerHTML = '<p class="mu">Loading…</p>';
+  try { const d = TABS[t]; await (VIEWS[t] ? VIEWS[t](el) : listView(el, d)); } catch (e) { el.innerHTML = `<div class="panel">${esc(e.message || e)}</div>`; }
+}
+async function listView(el, d) {
+  let q = sb.from(d.table).select(d.select); if (d.filter) q = d.filter(q); if (d.order) q = q.order(d.order[0], { ascending: d.order[1] });
+  const { data, error } = await q.limit(300); if (error) throw error;
+  const canAdd = d.add && (!d.add.roles || d.add.roles.includes(ctx.role));
+  el.innerHTML = `<div class="row"><h2 style="margin:0;flex:1">${esc(d.l)}</h2>${canAdd ? '<button class="b" id="add">Add</button>' : ''}</div><div class="panel">${tbl(d.cols, data.map(d.row))}</div>`;
+  if (canAdd) $('#add').onclick = () => addForm(d, () => listView(el, d));
+}
+async function addForm(d, done) {
+  const refs = {}; for (const f of d.add.fields) if (f.t === 'ref') { const { data } = await sb.from(f.ref[0]).select('id,' + f.ref[1]).order(f.ref[1]).limit(300); refs[f.k] = data || []; }
+  const inp = f => f.t === 'textarea' ? `<textarea rows="3" name="${f.k}"></textarea>` : f.t === 'select' ? `<select name="${f.k}">${f.o.map(o => `<option>${esc(o)}</option>`).join('')}</select>`
+    : f.t === 'ref' ? `<select name="${f.k}">${refs[f.k].map(r => `<option value="${r.id}">${esc(r[f.ref[1]])}</option>`).join('')}</select>` : `<input name="${f.k}" type="${f.t}">`;
+  modal('Add ' + d.l, d.add.fields.map(f => `<label>${esc(f.l)}${f.opt ? ' (optional)' : ''}</label>${inp(f)}`).join('') + '<div class="row r"><button class="g" onclick="closeM()">Cancel</button><button class="b" id="ok">Save</button></div>', b => b.querySelector('#ok').onclick = async () => {
+    const row = { school_id: ctx.school_id, ...(d.add.extra ? d.add.extra() : {}) };
+    for (const f of d.add.fields) { let v = b.querySelector(`[name=${f.k}]`).value.trim(); if (v === '') { if (!f.opt) return toast(f.l + ' is required.', true); v = null; } row[f.k] = v !== null && f.t === 'number' ? Number(v) : v; }
+    const { error } = await sb.from(d.table).insert(row); if (error) return toast(error.message, true); closeM(); toast('Saved.'); done(); });
+}
+
+// ===================== CUSTOM VIEWS =====================
+VIEWS.home = async el => {
+  await ensureDefaultYear();
+  const cfg = ROLE_CONFIG[ctx.role];
+  const counts = await Promise.all(cfg.cards.map(async ([l, t]) => { if (t === 'classes') { const { data } = await sb.from('classes').select('name,grade_no,stream').is('deleted_at', null); return [l, new Set((data || []).map(classKey)).size]; } const { count } = await sb.from(t).select('*', { count: 'exact', head: true }); return [l, count ?? 0]; }));
+  el.innerHTML = `<h1 style="color:var(--p)">Welcome${ctx.full_name ? ', ' + esc(ctx.full_name) : ''}</h1>${!ctx.current_year_id && ['school_admin','principal'].includes(ctx.role) ? '<div class="panel" style="border-color:var(--er)">No current academic year is set. Open Academic Year to add one.</div>' : ''}<p class="mu">${esc(ROLE_LABEL[ctx.role])} · ${esc(ctx.school_name)}${ctx.subscription_expires_on ? ' · subscription valid until ' + esc(ctx.subscription_expires_on) : ''}</p>
+  <div class="cards">${counts.map(([l, n]) => `<div class="card"><small>${esc(l)}</small><b>${n}</b></div>`).join('')}</div>`;
+};
+
+VIEWS.pw = async el => {
+  el.innerHTML = `<h2>Change Password</h2><div class="panel" style="max-width:420px"><label>Current password</label><input id="p0" type="password" style="width:100%"><label>New password</label><input id="p1" type="password" style="width:100%"><label>Re-enter new password</label><input id="p2" type="password" style="width:100%"><p class="mu">${PW_HINT}</p><button class="b" id="ps">Save password</button></div>`;
+  if (imp) { $('#ps').disabled = true; toast('Password changes are disabled while viewing as another user.', true); }
+  $('#ps').onclick = async () => { const [a, b, c] = ['#p0', '#p1', '#p2'].map(s => $(s).value);
+    if (!strong(b)) return toast(PW_HINT, true); if (b !== c) return toast('New passwords do not match.', true); if (a === b) return toast('Choose a different password.', true);
+    const chk = await sb.auth.signInWithPassword({ email: `${ctx.login_id}@${LOGIN_EMAIL_DOMAIN}`, password: a }); if (chk.error) return toast('Current password is incorrect.', true);
+    const { error } = await sb.auth.updateUser({ password: b }); if (error) return toast(error.message, true);
+    const sy = await sb.rpc('vid_vault_sync', { p_password: b }), syBad = ctx.role !== 'school_admin' ? '' : sy.error ? sy.error.message : sy.data === 'ok' ? '' : String(sy.data);
+    await sb.rpc('log_event', { p_action: 'password_changed' }); ['#p0', '#p1', '#p2'].forEach(s => $(s).value = ''); toast(syBad ? 'Password changed, but the Master Admin list was NOT updated: ' + syBad + ' (run vidhyalaya_setup.sql in Supabase).' : 'Password changed.', !!syBad); };
+};
+
+// Users: create / reset / activate / deactivate / delete through the admin-users Edge Function
+VIEWS.users = async el => {
+  const { data, error } = await sb.from('profiles').select('id,login_id,full_name,role,is_active,phone,level_scope').is('deleted_at', null).neq('role', 'master_admin').order('role').limit(500); if (error) throw error;
+  const mine = MANAGE[ctx.role] || [], rows = data.filter(u => u.id !== ctx.user_id);
+  el.innerHTML = `<div class="row"><h2 style="margin:0;flex:1">Users</h2><select id="uf"><option value="">All roles</option>${[...new Set(rows.map(r => r.role))].map(r => `<option value="${r}">${esc(ROLE_LABEL[r] || r)}</option>`).join('')}</select><button class="b" id="ua">Add user</button></div><div class="panel tw"><table><thead><tr><th>Name</th><th>Login ID</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody id="ub"></tbody></table></div>`;
+  const draw = () => { const f = $('#uf').value; $('#ub').innerHTML = rows.filter(u => !f || u.role === f).map(u => `<tr data-id="${u.id}"><td>${esc(u.full_name)}</td><td>${esc(u.login_id)}</td><td>${esc(ROLE_LABEL[u.role] || u.role)}</td><td>${u.is_active ? 'Active' : 'Inactive'}</td>
+    <td class="acts">${mine.includes(u.role) ? `<button class="g" data-a="r">Reset password</button><button class="g" data-a="t">${u.is_active ? 'Deactivate' : 'Activate'}</button><button class="g danger" data-a="d">Delete</button>` : ''}</td></tr>`).join(''); };
+  draw(); $('#uf').onchange = draw;
+  $('#ub').onclick = async e => { const a = e.target.dataset.a, id = e.target.closest('tr')?.dataset.id, u = rows.find(x => x.id === id); if (!a || !u) return;
+    try { if (a === 'r') { if (!confirm(`Generate a new temporary password for ${u.full_name}?`)) return; const r = await fn('admin-users', { action: 'reset_password', school_id: ctx.school_id, user_id: id }); secret('Password reset', r.login_id, r.temp_password); }
+      else { const status = a === 'd' ? 'deleted' : u.is_active ? 'inactive' : 'active'; if (a === 'd' && !confirm(`Delete ${u.full_name}? The login will stop working.`)) return; await fn('admin-users', { action: 'set_status', school_id: ctx.school_id, user_id: id, status }); toast('Done.'); VIEWS.users(el); } } catch (x) { toast(x.message, true); } };
+  $('#ua').onclick = () => userAddModal(mine, () => VIEWS.users(el));
+};
+
+// ===================== CLASSES (one row per class, sections inside it) =====================
+VIEWS.classes = async el => {
+  const Y = ctx.current_year_id, adm = isAdm(), { sub, cs, G } = await loadStructure(), SN = Object.fromEntries(sub.map(s => [s.id, s.name]));
+  const en = Y ? (await sb.from('enrollments').select('class_id,section_id').eq('academic_year_id', Y).limit(5000)).data || [] : [];
+  const inClass = g => en.filter(e => g.ids.includes(e.class_id)).length, inSec = s => en.filter(e => e.section_id === s.id).length;
+  const subNames = g => subsOfGroup(cs, g).map(id => SN[id]).filter(Boolean);
+  el.innerHTML = `<div class="row"><h2 style="margin:0;flex:1">Classes</h2>${adm ? '<button class="g" id="cst">Add Nursery to Class 12</button><button class="b" id="cac">Add class</button>' : ''}</div>
+  <div class="panel tw"><table><thead><tr><th>Class</th><th>Level</th><th>Sections</th><th>Subjects</th><th>Students</th><th></th></tr></thead><tbody id="cb">${G.map((g, i) => { const n = subNames(g);
+    return `<tr data-i="${i}"><td><b>${esc(g.main.name)}</b>${g.main.stream ? `<br><small class="mu">${esc(g.main.stream)}</small>` : ''}</td><td>${esc(LEVEL_LABEL[g.main.level] || g.main.level)}</td>
+    <td>${g.secs.map(s => `<span class="chip">${esc(s.name)} <small>${inSec(s)}</small></span>`).join(' ') || '<span class="mu">No sections</span>'}</td>
+    <td>${n.length ? esc(n.slice(0, 6).join(', ')) + (n.length > 6 ? ` <small class="mu">+${n.length - 6} more</small>` : '') : '<span class="mu">None</span>'}</td><td>${inClass(g)}</td>
+    <td class="acts">${adm ? '<button class="g" data-a="s">Add section</button><button class="g" data-a="u">Subjects</button><button class="g" data-a="t">Add student</button>' : ''}</td></tr>`; }).join('') || '<tr><td colspan="6" class="mu">No classes yet.</td></tr>'}</tbody></table></div>
+  <p class="mu">Each class is listed once. Its sections are shown inside it, with the number of students this year beside each section.</p>`;
+  if (!adm) return; const again = () => VIEWS.classes(el);
+  $('#cb').onclick = e => { const a = e.target.dataset.a, g = G[e.target.closest('tr')?.dataset.i]; if (!a || !g) return;
+    if (a === 't') return addStudentModal(G, g, again);
+    if (a === 's') return modal('Add sections · ' + className(g), `<label>Section names (separate with commas, e.g. A, B, C)</label><input id="sn1"><label>Capacity (optional)</label><input id="sn2" type="number" min="1"><p class="mu">Existing sections: ${esc(g.secs.map(s => s.name).join(', ') || 'none')}</p><div class="row r"><button class="g" onclick="closeM()">Cancel</button><button class="b" id="ok">Save</button></div>`, b => b.querySelector('#ok').onclick = async () => {
+      const have = new Set(g.secs.map(s => s.name.trim().toLowerCase())), names = [...new Set(b.querySelector('#sn1').value.split(',').map(x => x.trim()).filter(Boolean))].filter(n => !have.has(n.toLowerCase()));
+      if (!names.length) return toast('Enter at least one new section name.', true); const cap = Number(b.querySelector('#sn2').value) || null;
+      const r = await sb.from('sections').insert(names.map(name => ({ school_id: ctx.school_id, class_id: g.main.id, name, capacity: cap }))); if (r.error) return toast(r.error.message, true); closeM(); toast(names.length + ' section(s) added.'); again(); });
+    if (a === 'u') { if (!sub.length) return toast('Add subjects first (Subjects tab).', true); const have = new Set(subsOfGroup(cs, g));
+      modal('Subjects · ' + className(g), `<div class="row"><button type="button" class="g" id="sa">All</button><button type="button" class="g" id="sx">None</button></div><div id="sl" style="max-height:300px;overflow:auto">${sub.map(s => `<label style="display:flex;gap:8px;align-items:center;color:inherit"><input type="checkbox" style="width:auto" value="${s.id}" ${have.has(s.id) ? 'checked' : ''}> ${esc(s.name)}${s.code ? ` <small class="mu">${esc(s.code)}</small>` : ''}</label>`).join('')}</div><div class="row r"><button class="g" onclick="closeM()">Cancel</button><button class="b" id="ok">Save</button></div>`, b => {
+        b.querySelector('#sa').onclick = () => b.querySelectorAll('#sl input').forEach(i => i.checked = true); b.querySelector('#sx').onclick = () => b.querySelectorAll('#sl input').forEach(i => i.checked = false);
+        b.querySelector('#ok').onclick = async () => { const want = new Set([...b.querySelectorAll('#sl input:checked')].map(i => i.value)), add = [...want].filter(x => !have.has(x)), rem = [...have].filter(x => !want.has(x));
+          if (add.length) { const r = await linkCS(add.map(subject_id => ({ class_id: g.main.id, subject_id }))); if (r.error) return toast(r.error.message, true); }
+          if (rem.length) { const r = await sb.from('class_subjects').delete().in('class_id', g.ids).in('subject_id', rem); if (r.error) return toast(r.error.message, true); }
+          closeM(); toast('Subjects updated.'); again(); }; }); } };
+  $('#cac').onclick = () => modal('Add class', `<label>Class name</label><input id="kn" placeholder="e.g. Class 8"><label>Grade number (Nursery −3, LKG −2, UKG −1)</label><input id="kg" type="number" step="1"><label>Level</label><select id="kl">${LEVELS.map(k => `<option value="${k}">${esc(LEVEL_LABEL[k])}</option>`).join('')}</select><label>Stream (optional, e.g. Science)</label><input id="ks"><div class="row r"><button class="g" onclick="closeM()">Cancel</button><button class="b" id="ok">Save</button></div>`, b => b.querySelector('#ok').onclick = async () => {
+    const v = s => b.querySelector(s).value.trim(), row = { name: v('#kn'), grade_no: v('#kg') === '' ? null : +v('#kg'), stream: v('#ks') || null }; if (!row.name || row.grade_no === null) return toast('Enter the class name and grade number.', true);
+    if (G.some(g => classKey(g.main) === classKey(row))) return toast('That class already exists.', true);
+    const r = await sb.from('classes').insert({ ...row, school_id: ctx.school_id, level: v('#kl'), sort_order: Math.max(0, ...G.map(g => g.main.sort_order || 0)) + 1 }); if (r.error) return toast(r.error.message, true); closeM(); toast('Class added.'); again(); });
+  $('#cst').onclick = async () => { const have = new Set(G.filter(g => !g.main.stream).map(g => String(g.main.grade_no))), rows = STD_CLASSES.filter(([, n]) => !have.has(String(n))); if (!rows.length) return toast('All standard classes already exist.');
+    if (!confirm(`Add ${rows.length} classes (Nursery to Class 12)?`)) return; let o = Math.max(0, ...G.map(g => g.main.sort_order || 0));
+    const r = await sb.from('classes').insert(rows.map(([name, grade_no, level]) => ({ school_id: ctx.school_id, name, grade_no, level, stream: null, sort_order: ++o }))); if (r.error) return toast(r.error.message, true); toast(rows.length + ' classes added.'); again(); };
+};
+
+// ===================== SUBJECTS (and the classes each one applies to) =====================
+VIEWS.subjects = async el => {
+  const adm = isAdm(), { sub, cs, G } = await loadStructure(), again = () => VIEWS.subjects(el);
+  const where = s => { const gs = G.filter(g => cs.some(x => x.subject_id === s.id && g.ids.includes(x.class_id))); return !gs.length ? '<span class="mu">None yet</span>' : gs.length === G.length ? 'All classes' : esc(gs.map(g => g.main.name).join(', ')); };
+  el.innerHTML = `<div class="row"><h2 style="margin:0;flex:1">Subjects</h2>${adm ? '<button class="b" id="sa">Add subject</button>' : ''}</div><div class="panel tw"><table><thead><tr><th>Subject</th><th>Code</th><th>Optional</th><th>Applies to</th><th></th></tr></thead><tbody id="sb2">${sub.map(s => `<tr data-id="${s.id}"><td><b>${esc(s.name)}</b></td><td>${esc(s.code)}</td><td>${s.is_optional ? 'Yes' : ''}</td><td>${where(s)}</td><td class="acts">${adm ? '<button class="g" data-a="c">Apply to classes</button><button class="g danger" data-a="d">Delete</button>' : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="mu">No subjects yet.</td></tr>'}</tbody></table></div>`;
+  if (!adm) return;
+  const boxes = (sel) => `${quickPicks}<div id="cl" style="max-height:260px;overflow:auto">${G.map((g, i) => `<label style="display:flex;gap:8px;align-items:center;color:inherit"><input type="checkbox" style="width:auto" value="${i}" data-l="${esc(g.main.level)}" ${sel(g) ? 'checked' : ''}> ${esc(className(g))}</label>`).join('')}</div>`;
+  const wire = b => b.querySelector('[data-q]').onclick = e => { const k = e.target.dataset.q; if (!k) return; b.querySelectorAll('#cl input').forEach(i => i.checked = k === 'all' || (k !== 'none' && i.dataset.l === k)); };
+  $('#sb2').onclick = async e => { const a = e.target.dataset.a, s = sub.find(x => x.id === e.target.closest('tr')?.dataset.id); if (!a || !s) return;
+    if (a === 'd') { if (!confirm(`Delete the subject “${s.name}”? Existing marks are kept.`)) return; const r = await sb.from('subjects').update({ deleted_at: new Date().toISOString() }).eq('id', s.id); return r.error ? toast(r.error.message, true) : (toast('Subject deleted.'), again()); }
+    if (!G.length) return toast('Add classes first.', true); const have = g => cs.some(x => x.subject_id === s.id && g.ids.includes(x.class_id));
+    modal('Apply “' + s.name + '” to classes', `${boxes(have)}<div class="row r"><button class="g" onclick="closeM()">Cancel</button><button class="b" id="ok">Save</button></div>`, b => { wire(b);
+      b.querySelector('#ok').onclick = async () => { const want = new Set([...b.querySelectorAll('#cl input:checked')].map(i => +i.value)), add = [], rem = [];
+        G.forEach((g, i) => { const h = have(g); if (want.has(i) && !h) add.push({ class_id: g.main.id, subject_id: s.id }); if (!want.has(i) && h) rem.push(...g.ids); });
+        if (add.length) { const r = await linkCS(add); if (r.error) return toast(r.error.message, true); }
+        if (rem.length) { const r = await sb.from('class_subjects').delete().eq('subject_id', s.id).in('class_id', rem); if (r.error) return toast(r.error.message, true); }
+        closeM(); toast('Saved.'); again(); }; }); };
+  $('#sa').onclick = () => modal('Add subject', `<label>Subject name</label><input id="n1"><label>Code (optional)</label><input id="n2"><label style="display:flex;gap:8px;align-items:center;color:inherit"><input type="checkbox" id="n3" style="width:auto"> Optional subject</label><label>Apply to these classes</label>${boxes(() => true)}<div class="row r"><button class="g" onclick="closeM()">Cancel</button><button class="b" id="ok">Save</button></div>`, b => { wire(b);
+    b.querySelector('#ok').onclick = async () => { const name = b.querySelector('#n1').value.trim(); if (!name) return toast('Enter the subject name.', true); if (sub.some(s => s.name.trim().toLowerCase() === name.toLowerCase())) return toast('That subject already exists.', true);
+      const r = await sb.from('subjects').insert({ school_id: ctx.school_id, name, code: b.querySelector('#n2').value.trim() || null, is_optional: b.querySelector('#n3').checked }).select('id').single(); if (r.error) return toast(r.error.message, true);
+      const picks = [...b.querySelectorAll('#cl input:checked')].map(i => ({ class_id: G[+i.value].main.id, subject_id: r.data.id })); if (picks.length) { const l = await linkCS(picks); if (l.error) return toast('Subject saved, but linking failed: ' + l.error.message, true); }
+      closeM(); toast('Subject added.'); again(); }; });
+};
+
+// ===================== STUDENTS =====================
+VIEWS.students = async el => {
+  const adm = isAdm(), Y = ctx.current_year_id, { G, sec } = await loadStructure(), SEC = Object.fromEntries(sec.map(s => [s.id, s.name]));
+  const { data, error } = await sb.from('students').select('id,admission_no,first_name,last_name,gender,status,phone,enrollments(id,class_id,section_id,academic_year_id)').order('admission_no').limit(1500); if (error) throw error;
+  const rows = data.map(s => ({ s, cur: (s.enrollments || []).find(e => e.academic_year_id === Y) || null })), cname = id => { const g = G.find(x => x.ids.includes(id)); return g ? className(g) : ''; };
+  el.innerHTML = `<div class="row"><h2 style="margin:0;flex:1">Students</h2><input id="qq" placeholder="Search name or admission no.">${adm ? '<button class="b" id="sa">Add student</button>' : ''}</div><div class="panel tw"><table><thead><tr><th>Adm. no.</th><th>Name</th><th>Class</th><th>Section</th><th>Gender</th><th>Status</th><th>Phone</th><th></th></tr></thead><tbody id="stb"></tbody></table></div>`;
+  const draw = () => { const q = $('#qq').value.toLowerCase(); $('#stb').innerHTML = rows.filter(({ s }) => `${s.admission_no} ${nm(s)}`.toLowerCase().includes(q)).map(({ s, cur }, i) => `<tr data-id="${s.id}"><td>${esc(s.admission_no)}</td><td>${esc(nm(s))}</td><td>${cur ? esc(cname(cur.class_id)) : '<span class="mu">Not placed</span>'}</td><td>${cur ? esc(SEC[cur.section_id]) : ''}</td><td>${esc(s.gender)}</td><td>${esc(s.status)}</td><td>${esc(s.phone)}</td><td>${adm ? `<button class="g">${cur ? 'Change section' : 'Assign section'}</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="8" class="mu">No students.</td></tr>'; };
+  draw(); $('#qq').oninput = draw; if (!adm) return; const again = () => VIEWS.students(el);
+  $('#sa').onclick = () => addStudentModal(G, null, again);
+  $('#stb').onclick = e => { if (e.target.tagName !== 'BUTTON') return; const r = rows.find(x => x.s.id === e.target.closest('tr').dataset.id); r && placeStudentModal(r.s, r.cur, G, again); };
+};
+
+// ===================== ACADEMIC YEAR: pick a Nepali (BS) year from 2083 to 2120 =====================
+// Start and end dates are filled in automatically (mid-April to mid-April), so only the year is entered.
+const YEAR_MIN = 2083, YEAR_MAX = 2120;
+async function setCurrentYear(y) {                 // creates the year if needed, then makes it the current one; returns an error or null
+  const name = String(y), { data: ex, error: e0 } = await sb.from('academic_years').select('id,is_current').eq('name', name).is('deleted_at', null).maybeSingle(); if (e0) return e0;
+  if (ex?.is_current) return null;
+  let r = await sb.from('academic_years').update({ is_current: false }).eq('is_current', true); if (r.error) return r.error;
+  r = ex ? await sb.from('academic_years').update({ is_current: true }).eq('id', ex.id)
+         : await sb.from('academic_years').insert({ school_id: ctx.school_id, name, start_date: `${y - 57}-04-14`, end_date: `${y - 56}-04-13`, is_current: true });
+  if (r.error) return r.error; await refreshCtx(); return null;
+}
+async function ensureDefaultYear() { if (!ctx.current_year_id && ['school_admin', 'principal'].includes(ctx.role)) await setCurrentYear(YEAR_MIN); }
+VIEWS.years = async el => {
+  const { data, error } = await sb.from('academic_years').select('name,is_current').is('deleted_at', null); if (error) throw error;
+  const cur = data.find(y => y.is_current), canEdit = ['school_admin', 'principal'].includes(ctx.role), pick = cur && +cur.name >= YEAR_MIN && +cur.name <= YEAR_MAX ? cur.name : String(YEAR_MIN);
+  el.innerHTML = `<h2>Academic year</h2><div class="panel" style="max-width:420px">${canEdit
+    ? `<label>Academic year (BS)</label><div class="row"><select id="yy">${Array.from({ length: YEAR_MAX - YEAR_MIN + 1 }, (_, i) => YEAR_MIN + i).map(y => `<option ${String(y) === pick ? 'selected' : ''}>${y}</option>`).join('')}</select><button class="b" id="yb2">Change</button></div>`
+    : `<p>Academic year: <b>${cur ? esc(cur.name) : 'not set'}</b></p><p class="mu">Only the School Admin or Principal can change it.</p>`}</div>`;
+  if (canEdit) $('#yb2').onclick = async () => { const y = +$('#yy').value; if (cur && cur.name !== String(y) && !confirm(`Change the academic year to ${y}? New attendance, exams and fees will use it.`)) return;
+    const err = await setCurrentYear(y); err ? toast(err.message, true) : (toast('Academic year is now ' + y + '.'), VIEWS.years(el)); };
+};
+
+// ===================== TEACHER ASSIGNMENT: one teacher, several sections and subjects at once =====================
+VIEWS.assign = async el => {
+  if (!ctx.current_year_id) return needYear(el); const Y = ctx.current_year_id, adm = isAdm(), canAddTeacher = (MANAGE[ctx.role] || []).includes('teacher');
+  const [{ cls, sub, cs, G }, ta, tc] = await Promise.all([loadStructure(),
+    sb.from('teacher_assignments').select('id,teacher_id,class_id,section_id,subject_id').eq('academic_year_id', Y).limit(3000),
+    sb.from('profiles').select('id,full_name,login_id').eq('role', 'teacher').eq('is_active', true).is('deleted_at', null).order('full_name')]);
+  if (ta.error) throw ta.error; const T = Object.fromEntries((tc.data || []).map(t => [t.id, t.full_name])), S = Object.fromEntries(sub.map(s => [s.id, s.name])), SEC = {}; G.forEach(g => g.secs.forEach(s => SEC[s.id] = s.name));
+  const cn = id => { const g = G.find(x => x.ids.includes(id)); return g ? className(g) : ''; }, rows = ta.data.slice().sort((a, b) => (T[a.teacher_id] || '').localeCompare(T[b.teacher_id] || ''));
+  el.innerHTML = `<div class="row"><h2 style="margin:0;flex:1">Teacher assignment</h2>${canAddTeacher ? '<button class="g" id="at2">Add teacher</button>' : ''}${adm ? '<button class="b" id="aa">Assign teacher</button>' : ''}</div><div class="panel tw"><table><thead><tr><th>Teacher</th><th>Class</th><th>Section</th><th>Subject</th><th></th></tr></thead><tbody id="ab2">${rows.map(a => `<tr data-id="${a.id}"><td>${esc(T[a.teacher_id] || '')}</td><td>${esc(cn(a.class_id))}</td><td>${esc(SEC[a.section_id] || '')}</td><td>${esc(S[a.subject_id] || '')}</td><td>${adm ? '<button class="g danger">Remove</button>' : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="mu">No assignments yet.</td></tr>'}</tbody></table></div>`;
+  const again = () => VIEWS.assign(el); if (canAddTeacher) $('#at2').onclick = () => userAddModal(['teacher'], again); if (!adm) return;
+  $('#ab2').onclick = async e => { if (e.target.tagName !== 'BUTTON' || !confirm('Remove this assignment?')) return; const { error } = await sb.from('teacher_assignments').delete().eq('id', e.target.closest('tr').dataset.id); error ? toast(error.message, true) : again(); };
+  $('#aa').onclick = () => { if (!(tc.data || []).length) return toast('There are no teachers yet. Use “Add teacher” first.', true); if (!G.length) return toast('Add classes first.', true);
+    modal('Assign teacher', `<label>Teacher</label><select id="at">${tc.data.map(t => `<option value="${t.id}">${esc(t.full_name + ' (' + t.login_id + ')')}</option>`).join('')}</select><label>Class</label><select id="ac">${G.map((g, i) => `<option value="${i}">${esc(className(g))}</option>`).join('')}</select>
+      <label>Sections</label><div id="asx"></div><label>Subjects</label><div id="asu"></div><p class="mu">Tick every section and subject this teacher takes in the chosen class. Combinations that already have a teacher are skipped.</p><div class="row r"><button class="g" onclick="closeM()">Cancel</button><button class="b" id="ok">Assign</button></div>`, b => {
+      const chk = (id, label) => `<label style="display:inline-flex;gap:6px;align-items:center;margin:2px 12px 2px 0;color:inherit"><input type="checkbox" style="width:auto" value="${id}"> ${esc(label)}</label>`;
+      const sync = () => { const g = G[b.querySelector('#ac').value], ids = subsOfGroup(cs, g), list = ids.length ? sub.filter(s => ids.includes(s.id)) : sub;
+        b.querySelector('#asx').innerHTML = g.secs.map(s => chk(s.id, s.name)).join('') || '<span class="mu">This class has no sections yet (Classes → Add section).</span>';
+        b.querySelector('#asu').innerHTML = list.map(s => chk(s.id, s.name)).join('') || '<span class="mu">No subjects yet.</span>'; };
+      b.querySelector('#ac').onchange = sync; sync();
+      b.querySelector('#ok').onclick = async () => { const g = G[b.querySelector('#ac').value], secs = [...b.querySelectorAll('#asx input:checked')].map(i => i.value), subs = [...b.querySelectorAll('#asu input:checked')].map(i => i.value);
+        if (!secs.length || !subs.length) return toast('Tick at least one section and one subject.', true);
+        const taken = new Set(ta.data.map(a => `${a.section_id}|${a.subject_id}`)), rowsNew = [];
+        secs.forEach(sid => subs.forEach(sj => { if (!taken.has(`${sid}|${sj}`)) rowsNew.push({ school_id: ctx.school_id, academic_year_id: Y, teacher_id: b.querySelector('#at').value, class_id: g.secs.find(x => x.id === sid).class_id, section_id: sid, subject_id: sj, created_by: ctx.user_id }); }));
+        if (!rowsNew.length) return toast('Every chosen section and subject already has a teacher.', true);
+        const { error } = await sb.from('teacher_assignments').insert(rowsNew); if (error) return toast(/duplicate|unique/i.test(error.message) ? 'One of those already has a teacher.' : error.message, true);
+        closeM(); toast(`${rowsNew.length} assignment(s) added${rowsNew.length < secs.length * subs.length ? ' (others already had a teacher)' : ''}.`); again(); }; }); };
+};
+
+// Attendance: only the class teacher (Period-1 teacher) can mark; the database enforces it too
+VIEWS.attendance = async el => {
+  const { data: cts } = await sb.from('class_teachers').select('academic_year_id,class_id,section_id').eq('teacher_id', ctx.user_id).eq('academic_year_id', ctx.current_year_id);
+  if (!cts?.length) { el.innerHTML = '<h2>Attendance</h2><div class="panel">Attendance is marked by the class teacher (the teacher of Period 1). You are not set as class teacher for any section in the current routine.</div>'; return; }
+  const [{ data: cl }, { data: se }] = await Promise.all([sb.from('classes').select('id,name'), sb.from('sections').select('id,name')]);
+  const N = (a, id) => a?.find(x => x.id === id)?.name || '';
+  el.innerHTML = `<h2>Attendance</h2><div class="row"><select id="cs">${cts.map((c, i) => `<option value="${i}">${esc(N(cl, c.class_id) + ' ' + N(se, c.section_id))}</option>`).join('')}</select><input id="ad" type="date" value="${today()}" max="${today()}"><button class="g" id="al">Load</button><button class="g" id="ap">All present</button><button class="b" id="as">Save</button></div><div class="panel" id="ab"></div>`;
+  let list = [];
+  const load = async () => { const c = cts[$('#cs').value], d = $('#ad').value;
+    const [{ data: en }, { data: ex }] = await Promise.all([sb.from('enrollments').select('student_id,roll_no,students(first_name,last_name)').eq('academic_year_id', c.academic_year_id).eq('class_id', c.class_id).eq('section_id', c.section_id).order('roll_no'),
+      sb.from('student_attendance').select('student_id,status').eq('class_id', c.class_id).eq('section_id', c.section_id).eq('attendance_date', d)]);
+    const have = Object.fromEntries((ex || []).map(x => [x.student_id, x.status])); list = en || [];
+    $('#ab').innerHTML = tbl(['Roll', 'Student', 'Status'], []).replace(/<tbody>.*<\/tbody>/s, '<tbody>' + list.map(s => `<tr><td>${esc(s.roll_no)}</td><td>${esc(nm(s.students))}</td><td><select data-s="${s.student_id}">${['present', 'absent', 'late', 'leave'].map(o => `<option ${have[s.student_id] === o ? 'selected' : ''}>${o}</option>`).join('')}</select></td></tr>`).join('') + '</tbody>'); };
+  $('#al').onclick = load; $('#cs').onchange = load; $('#ad').onchange = load; load();
+  $('#ap').onclick = () => document.querySelectorAll('#ab select').forEach(s => s.value = 'present');
+  $('#as').onclick = async () => { const c = cts[$('#cs').value], d = $('#ad').value; if (!list.length) return;
+    const rows = [...document.querySelectorAll('#ab select')].map(s => ({ school_id: ctx.school_id, academic_year_id: c.academic_year_id, student_id: s.dataset.s, class_id: c.class_id, section_id: c.section_id, attendance_date: d, status: s.value, marked_by: ctx.user_id }));
+    const { error } = await sb.from('student_attendance').upsert(rows, { onConflict: 'student_id,attendance_date' }); error ? toast(error.message, true) : toast('Attendance saved.'); };
+};
+
+// Fees (accountant): record payments, generate class invoices. Numbering and day-book posting happen in SQL.
+VIEWS.fees = async el => {
+  const { data, error } = await sb.from('invoices').select('id,invoice_no,period_label,total,paid_amount,status,due_date,students(first_name,last_name)').in('status', ['unpaid', 'partial']).order('due_date').limit(300); if (error) throw error;
+  el.innerHTML = `<div class="row"><h2 style="margin:0;flex:1">Outstanding invoices</h2><button class="b" id="gi">Generate class invoices</button></div><div class="panel tw"><table><thead><tr><th>Invoice</th><th>Student</th><th>Period</th><th>Due</th><th>Balance</th><th></th></tr></thead><tbody id="fb">${data.map(r => `<tr data-id="${r.id}"><td>${esc(r.invoice_no)}</td><td>${esc(nm(r.students))}</td><td>${esc(r.period_label)}</td><td>${esc(r.due_date)}</td><td>${money(r.total - r.paid_amount)}</td><td><button class="g">Receive payment</button></td></tr>`).join('') || '<tr><td colspan="6" class="mu">No outstanding invoices.</td></tr>'}</tbody></table></div>`;
+  $('#fb').onclick = e => { const id = e.target.closest('tr')?.dataset.id, r = data.find(x => x.id === id); if (!r || e.target.tagName !== 'BUTTON') return; const bal = r.total - r.paid_amount;
+    modal('Receive payment · ' + r.invoice_no, `<label>Amount (balance ${money(bal)})</label><input id="pa" type="number" step="0.01" value="${bal}"><label>Method</label><select id="pm">${['cash', 'bank', 'esewa', 'khalti', 'cheque', 'other'].map(m => `<option>${m}</option>`).join('')}</select><label>Reference (optional)</label><input id="pr"><div class="row r"><button class="g" onclick="closeM()">Cancel</button><button class="b" id="ok">Record</button></div>`,
+      b => b.querySelector('#ok').onclick = async () => { const { data: p, error } = await sb.rpc('record_payment', { p_invoice: id, p_amount: +b.querySelector('#pa').value, p_method: b.querySelector('#pm').value, p_reference: b.querySelector('#pr').value || null });
+        if (error) return toast(error.message, true); closeM(); toast('Receipt ' + p.receipt_no + ' recorded.'); VIEWS.fees(el); }); };
+  $('#gi').onclick = async () => { const { data: cl } = await sb.from('classes').select('id,name').order('sort_order');
+    modal('Generate class invoices', `<label>Class</label><select id="gc">${(cl || []).map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select><label>Period label (e.g. Baisakh 2083)</label><input id="gp"><label>Due date</label><input id="gd" type="date"><p class="mu">Uses the class fee structure and student discounts. Students already billed for this period are skipped.</p><div class="row r"><button class="g" onclick="closeM()">Cancel</button><button class="b" id="ok">Generate</button></div>`,
+      b => b.querySelector('#ok').onclick = async () => { const { data: n, error } = await sb.rpc('generate_class_invoices', { p_year: ctx.current_year_id, p_class: b.querySelector('#gc').value, p_period: b.querySelector('#gp').value.trim(), p_due: b.querySelector('#gd').value || null });
+        if (error) return toast(error.message, true); closeM(); toast(n + ' invoice(s) created.'); VIEWS.fees(el); }); };
+};
+
+// ===================== SETUP SCREENS: academic years, enrollment, teacher assignment =====================
+async function refreshCtx() { const { data } = await sb.rpc('my_context'); if (data) ctx = data; }
+const needYear = el => { el.innerHTML = '<h2>Academic year needed</h2><div class="panel">No current academic year is set. A School Admin or Principal can add one under the Academic Year tab.</div>'; };
+
+VIEWS.enroll = async el => {
+  if (!ctx.current_year_id) return needYear(el); const Y = ctx.current_year_id;
+  const [{ data: cl }, { data: se }, { data: en }, { data: st }] = await Promise.all([
+    sb.from('classes').select('id,name').is('deleted_at', null).order('sort_order'), sb.from('sections').select('id,name,class_id').is('deleted_at', null).order('name'),
+    sb.from('enrollments').select('student_id,class_id,section_id,roll_no,students(first_name,last_name,admission_no)').eq('academic_year_id', Y).order('roll_no').limit(2000),
+    sb.from('students').select('id,admission_no,first_name,last_name').eq('status', 'active').is('deleted_at', null).order('admission_no').limit(2000)]);
+  if (!cl?.length) { el.innerHTML = '<h2>Enrollment</h2><div class="panel">Add classes and sections first.</div>'; return; }
+  el.innerHTML = `<h2>Enrollment · current year</h2><div class="row"><select id="ec">${cl.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select><select id="es"></select></div><div class="grid" id="eg"></div>`;
+  const draw = () => { const c = $('#ec').value; $('#es').innerHTML = se.filter(s => s.class_id === c).map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join(''); const s = $('#es').value;
+    const here = en.filter(e => e.class_id === c && e.section_id === s), done = new Set(en.map(e => e.student_id)), free = st.filter(x => !done.has(x.id));
+    $('#eg').innerHTML = s ? `<div class="panel"><h3>Enrolled (${here.length})</h3>${tbl(['Roll', 'Adm. no.', 'Name'], here.map(e => [e.roll_no, e.students?.admission_no, nm(e.students)]))}</div>
+      <div class="panel"><h3>Not enrolled this year (${free.length})</h3><div style="max-height:260px;overflow:auto">${free.map(x => `<label style="display:block;margin:2px 0"><input type="checkbox" value="${x.id}"> ${esc(x.admission_no + ' · ' + nm(x))}</label>`).join('') || '<span class="mu">Everyone is enrolled.</span>'}</div><div class="row r"><button class="b" id="eb">Enroll selected</button></div></div>` : '<div class="panel">This class has no sections yet. Add one under Sections.</div>';
+    if (s && $('#eb')) $('#eb').onclick = async () => { const ids = [...document.querySelectorAll('#eg input:checked')].map(i => i.value); if (!ids.length) return toast('Tick at least one student.', true);
+      let roll = Math.max(0, ...here.map(e => e.roll_no || 0));
+      const rows = ids.map(id => ({ school_id: ctx.school_id, academic_year_id: Y, student_id: id, class_id: c, section_id: s, roll_no: ++roll }));
+      const { error } = await sb.from('enrollments').insert(rows); if (error) return toast(error.message, true); toast(ids.length + ' student(s) enrolled.'); VIEWS.enroll(el); }; };
+  $('#ec').onchange = draw; $('#es').onchange = draw; draw();
+};
+
+// ===================== ROUTINE EDITOR (timetable) =====================
+// One class+section at a time. The database blocks a teacher being in two places at once.
+VIEWS.routine = async el => {
+  if (!ctx.current_year_id) return needYear(el); const Y = ctx.current_year_id;
+  const [{ data: cl }, { data: se }, { data: su }, { data: tc }, { data: pe }] = await Promise.all([
+    sb.from('classes').select('id,name').is('deleted_at', null).order('sort_order'), sb.from('sections').select('id,name,class_id').is('deleted_at', null).order('name'),
+    sb.from('subjects').select('id,name').is('deleted_at', null).order('name'), sb.from('profiles').select('id,full_name').eq('role', 'teacher').eq('is_active', true).is('deleted_at', null).order('full_name'),
+    sb.from('periods').select('period_no,label,start_time,end_time,is_break').order('period_no')]);
+  if (!cl?.length || !se?.length || !su?.length || !pe?.length) { el.innerHTML = '<h2>Routine</h2><div class="panel">Add classes, sections and subjects first. Periods are created with the school.</div>'; return; }
+  const DAYS = (ctx.settings?.working_days?.length ? ctx.settings.working_days : ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday']);
+  const T = Object.fromEntries((tc || []).map(t => [t.id, t.full_name])), S = Object.fromEntries(su.map(s => [s.id, s.name]));
+  el.innerHTML = `<h2>Routine</h2><div class="row"><select id="rc">${cl.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select><select id="rs"></select><span class="mu">Click a cell to set the subject and teacher. The Period 1 teacher becomes the class teacher.</span></div><div class="panel tw" id="rg"></div>`;
+  let rows = [];
+  const load = async () => { const c = $('#rc').value; $('#rs').innerHTML = se.filter(s => s.class_id === c).map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join(''); const s = $('#rs').value;
+    if (!s) { $('#rg').innerHTML = 'This class has no sections yet.'; return; }
+    const { data, error } = await sb.from('timetable_entries').select('id,weekday,period_no,subject_id,teacher_id,room').eq('academic_year_id', Y).eq('class_id', c).eq('section_id', s); if (error) return toast(error.message, true); rows = data || [];
+    $('#rg').innerHTML = `<table><thead><tr><th>Period</th>${DAYS.map(d => `<th>${esc(d.slice(0, 3))}</th>`).join('')}</tr></thead><tbody>${pe.map(p => `<tr><td>${esc(p.label || 'P' + p.period_no)}<br><small class="mu">${esc(String(p.start_time).slice(0, 5))}</small></td>${p.is_break ? `<td colspan="${DAYS.length}" class="mu">Break</td>` : DAYS.map(d => { const e = rows.find(r => r.weekday === d && r.period_no === p.period_no);
+      return `<td data-d="${d}" data-p="${p.period_no}" style="cursor:pointer;min-width:90px">${e ? `<b>${esc(S[e.subject_id])}</b><br><small>${esc(T[e.teacher_id] || '')}</small>` : '<span class="mu">+</span>'}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`; };
+  $('#rc').onchange = load; $('#rs').onchange = load; await load();
+  $('#rg').onclick = async e => { const td = e.target.closest('td[data-d]'); if (!td) return; const c = $('#rc').value, s = $('#rs').value, d = td.dataset.d, p = +td.dataset.p, cur = rows.find(r => r.weekday === d && r.period_no === p);
+    modal(`${d} · period ${p}`, `<label>Subject</label><select id="rj">${su.map(x => `<option value="${x.id}" ${cur?.subject_id === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select><label>Teacher</label><select id="rt"><option value="">None</option>${(tc || []).map(x => `<option value="${x.id}" ${cur?.teacher_id === x.id ? 'selected' : ''}>${esc(x.full_name)}</option>`).join('')}</select><label>Room (optional)</label><input id="rr" value="${esc(cur?.room || '')}">
+      <div class="row r">${cur ? '<button class="g danger" id="rx">Clear</button>' : ''}<button class="g" onclick="closeM()">Cancel</button><button class="b" id="ok">Save</button></div>`, b => {
+      if (!cur) b.querySelector('#rj').onchange = async () => { const { data } = await sb.from('teacher_assignments').select('teacher_id').eq('academic_year_id', Y).eq('class_id', c).eq('section_id', s).eq('subject_id', b.querySelector('#rj').value).limit(1); if (data?.[0]) b.querySelector('#rt').value = data[0].teacher_id; };
+      const fin = () => { closeM(); load(); };
+      if (cur) b.querySelector('#rx').onclick = async () => { const { error } = await sb.from('timetable_entries').delete().eq('id', cur.id); error ? toast(error.message, true) : fin(); };
+      b.querySelector('#ok').onclick = async () => { const v = x => b.querySelector(x).value, f = { subject_id: v('#rj'), teacher_id: v('#rt') || null, room: v('#rr').trim() || null };
+        const r = cur ? await sb.from('timetable_entries').update(f).eq('id', cur.id) : await sb.from('timetable_entries').insert({ ...f, school_id: ctx.school_id, academic_year_id: Y, class_id: c, section_id: s, weekday: d, period_no: p, created_by: ctx.user_id });
+        if (r.error) return toast(/double_booking|uq_teacher/i.test(r.error.message) ? 'That teacher already teaches another class in this period.' : r.error.message, true); fin(); }; }); };
+};
+
+// ===================== CURRICULUM, MARKS ENTRY, RESULTS =====================
+// Curriculum: copies a template's subjects, components and exams into a class (apply_curriculum_template).
+VIEWS.curriculum = async el => {
+  if (!ctx.current_year_id) return needYear(el);
+  const [{ data: cl }, { data: tp }] = await Promise.all([sb.from('classes').select('id,name,grade_no').is('deleted_at', null).order('sort_order'), sb.from('curriculum_templates').select('id,name,grade_from,grade_to,verify_required').order('grade_from')]);
+  el.innerHTML = `<h2>Curriculum</h2><div class="panel" style="max-width:560px"><p class="mu">Applies a template's subjects, marks split and exams to a class. Template values are placeholders until verified against official sources.</p>
+    <label>Class</label><select id="kc">${(cl || []).map(c => `<option value="${c.id}" data-g="${c.grade_no}">${esc(c.name)}</option>`).join('')}</select><label>Template</label><select id="kt"></select><div class="row r"><button class="b" id="ka">Apply to class</button></div></div>`;
+  const fill = () => { const g = +$('#kc').selectedOptions[0]?.dataset.g; $('#kt').innerHTML = (tp || []).map(t => `<option value="${t.id}" ${g >= t.grade_from && g <= t.grade_to ? 'selected' : ''}>${esc(t.name)}${t.verify_required ? ' (unverified)' : ''}</option>`).join(''); };
+  $('#kc').onchange = fill; fill();
+  $('#ka').onclick = async () => { if (!confirm('Apply this template to the class? Existing subjects are kept.')) return;
+    const { data, error } = await sb.rpc('apply_curriculum_template', { p_template: $('#kt').value, p_class: $('#kc').value, p_year: ctx.current_year_id });
+    error ? toast(error.message, true) : toast('Applied. ' + JSON.stringify(data).slice(0, 120)); };
+};
+
+// Marks entry (teacher: assigned subjects only; co-ordinator: their level). Type AB for absent. Empty cells are left unchanged.
+VIEWS.marks = async el => {
+  if (!ctx.current_year_id) return needYear(el); const Y = ctx.current_year_id;
+  const [{ data: ex }, { data: ta }, { data: cl }, { data: se }, { data: su }] = await Promise.all([
+    sb.from('exams').select('id,name,marks_locked').is('deleted_at', null).order('starts_on', { ascending: false }), sb.from('teacher_assignments').select('class_id,section_id,subject_id').eq('academic_year_id', Y),
+    sb.from('classes').select('id,name'), sb.from('sections').select('id,name'), sb.from('subjects').select('id,name')]);
+  if (!ex?.length || !ta?.length) { el.innerHTML = '<h2>Marks entry</h2><div class="panel">You need at least one exam and one teacher assignment.</div>'; return; }
+  const N = (a, id) => a?.find(x => x.id === id)?.name || '';
+  el.innerHTML = `<h2>Marks entry</h2><div class="row"><select id="mx">${ex.map(e => `<option value="${e.id}">${esc(e.name)}${e.marks_locked ? ' (locked)' : ''}</option>`).join('')}</select><select id="mt">${ta.map((a, i) => `<option value="${i}">${esc(N(cl, a.class_id) + ' ' + N(se, a.section_id) + ' · ' + N(su, a.subject_id))}</option>`).join('')}</select><button class="b" id="ms">Save marks</button></div><div class="panel tw" id="mg"></div>`;
+  let comps = [];
+  const load = async () => { const a = ta[$('#mt').value], e = ex.find(x => x.id === $('#mx').value); comps = [];
+    const { data: cs } = await sb.from('class_subjects').select('id').eq('class_id', a.class_id).eq('subject_id', a.subject_id).limit(1);
+    const { data: co } = cs?.[0] ? await sb.from('subject_components').select('id,kind,full_marks').eq('class_subject_id', cs[0].id).order('kind') : { data: [] };
+    if (!co?.length) { $('#mg').innerHTML = 'This subject has no marks components for the class. Ask an admin to apply the curriculum.'; return; } comps = co;
+    const { data: en } = await sb.from('enrollments').select('student_id,roll_no,students(first_name,last_name)').eq('academic_year_id', Y).eq('class_id', a.class_id).eq('section_id', a.section_id).order('roll_no');
+    const ids = (en || []).map(s => s.student_id), M = {};
+    if (ids.length) { const { data: mk } = await sb.from('marks').select('student_id,subject_component_id,marks_obtained,is_absent').eq('exam_id', e.id).in('subject_component_id', co.map(c => c.id)).in('student_id', ids); (mk || []).forEach(m => M[m.student_id + m.subject_component_id] = m); }
+    $('#mg').innerHTML = `<table><thead><tr><th>Roll</th><th>Student</th>${co.map(c => `<th>${esc(c.kind)} (out of ${c.full_marks})</th>`).join('')}</tr></thead><tbody>${(en || []).map(s => `<tr><td>${esc(s.roll_no)}</td><td>${esc(nm(s.students))}</td>${co.map(c => { const m = M[s.student_id + c.id]; return `<td><input style="width:80px" data-s="${s.student_id}" data-c="${c.id}" ${e.marks_locked ? 'disabled' : ''} value="${m ? (m.is_absent ? 'AB' : m.marks_obtained ?? '') : ''}"></td>`; }).join('')}</tr>`).join('') || '<tr><td colspan="9" class="mu">No students are enrolled in this section.</td></tr>'}</tbody></table>`; };
+  $('#mx').onchange = load; $('#mt').onchange = load; load();
+  $('#ms').onclick = async () => { const rows = []; let bad = '';
+    document.querySelectorAll('#mg input').forEach(i => { const v = i.value.trim(); if (!v || i.disabled) return; const full = comps.find(c => c.id === i.dataset.c).full_marks, ab = /^ab$/i.test(v), n = Number(v);
+      if (!ab && (isNaN(n) || n < 0 || n > full)) { bad = `Marks must be between 0 and ${full}, or AB.`; i.style.borderColor = 'var(--er)'; return; }
+      rows.push({ school_id: ctx.school_id, exam_id: $('#mx').value, student_id: i.dataset.s, subject_component_id: i.dataset.c, marks_obtained: ab ? null : n, is_absent: ab, entered_by: ctx.user_id }); });
+    if (bad) return toast(bad, true); if (!rows.length) return toast('Nothing to save.', true);
+    const { error } = await sb.from('marks').upsert(rows, { onConflict: 'exam_id,student_id,subject_component_id' }); error ? toast(error.message, true) : toast(rows.length + ' mark(s) saved.'); };
+};
+
+// Results: lock marks, compute, publish. Students and parents see results only after Publish.
+VIEWS.publish = async el => {
+  const [{ data: ex, error }, { data: cl }, { data: se }] = await Promise.all([sb.from('exams').select('id,name,kind,marks_locked,results_published').is('deleted_at', null).order('starts_on', { ascending: false }),
+    sb.from('classes').select('id,name').is('deleted_at', null).order('sort_order'), sb.from('sections').select('id,name,class_id').is('deleted_at', null)]); if (error) throw error;
+  el.innerHTML = `<h2>Results</h2><div class="panel tw"><table><thead><tr><th>Exam</th><th>Marks</th><th>Results</th><th></th></tr></thead><tbody id="pb">${ex.map(e => `<tr data-id="${e.id}"><td>${esc(e.name)}</td><td>${e.marks_locked ? 'Locked' : 'Open'}</td><td>${e.results_published ? 'Published' : 'Hidden'}</td><td class="acts"><button class="g" data-a="l">${e.marks_locked ? 'Unlock marks' : 'Lock marks'}</button><button class="g" data-a="p">${e.results_published ? 'Unpublish' : 'Publish'}</button></td></tr>`).join('') || '<tr><td colspan="4" class="mu">No exams yet. Add one in the Exams tab.</td></tr>'}</tbody></table></div>
+  <div class="panel" style="margin-top:12px"><h3>Compute results</h3><p class="mu">Run after all marks are entered. Missing marks count as 0. Running it again overwrites earlier results.</p><div class="row"><select id="px">${ex.map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join('')}</select><select id="pc">${(cl || []).map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select><select id="ps2"></select><button class="b" id="pg">Compute</button><button class="g" id="pv">View</button></div><div id="pr"></div></div>`;
+  $('#pb').onclick = async e => { const a = e.target.dataset.a, id = e.target.closest('tr')?.dataset.id, x = ex.find(r => r.id === id); if (!a || !x) return;
+    if (a === 'p' && !x.results_published && !confirm('Publish results? Students and parents will see them.')) return;
+    const { error } = await sb.from('exams').update(a === 'l' ? { marks_locked: !x.marks_locked } : { results_published: !x.results_published }).eq('id', id); error ? toast(error.message, true) : VIEWS.publish(el); };
+  const sec = () => $('#ps2').innerHTML = (se || []).filter(s => s.class_id === $('#pc').value).map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join(''); $('#pc').onchange = sec; sec();
+  const show = async () => { const { data, error } = await sb.from('results').select('percentage,gpa,grade,rank_in_class,result_status,students(first_name,last_name,admission_no)').eq('exam_id', $('#px').value).eq('class_id', $('#pc').value).eq('section_id', $('#ps2').value).order('rank_in_class');
+    $('#pr').innerHTML = error ? esc(error.message) : tbl(['Rank', 'Adm. no.', 'Student', '%', 'GPA', 'Grade', 'Result'], data.map(r => [r.rank_in_class, r.students?.admission_no, nm(r.students), r.percentage, r.gpa, r.grade, r.result_status])); };
+  $('#pv').onclick = show;
+  $('#pg').onclick = async () => { if (!$('#ps2').value) return toast('This class has no sections.', true); const { data, error } = await sb.rpc('compute_results', { p_exam: $('#px').value, p_class: $('#pc').value, p_section: $('#ps2').value }); if (error) return toast(error.message, true); toast(data + ' result(s) computed.'); show(); };
+};
+
+// ===================== FEE SETUP: heads, per-class amounts, discounts =====================
+// School Admin and Accountant edit; Principal and Vice Principal read. Invoices are then generated in the Fees tab.
+VIEWS.feeset = async el => {
+  if (!ctx.current_year_id) return needYear(el); const Y = ctx.current_year_id, edit = ['school_admin', 'accountant'].includes(ctx.role);
+  const [{ data: fh, error }, { data: cl }, { data: fs }, { data: sd }, { data: st }] = await Promise.all([
+    sb.from('fee_heads').select('id,name,frequency,is_active').order('name'), sb.from('classes').select('id,name').is('deleted_at', null).order('sort_order'),
+    sb.from('fee_structures').select('class_id,fee_head_id,amount').eq('academic_year_id', Y), sb.from('student_discounts').select('id,fee_head_id,kind,value,reason,students(first_name,last_name,admission_no)').order('created_at', { ascending: false }).limit(300),
+    sb.from('students').select('id,admission_no,first_name,last_name').eq('status', 'active').is('deleted_at', null).order('admission_no').limit(2000)]); if (error) throw error;
+  const H = Object.fromEntries(fh.map(h => [h.id, h.name])), off = edit ? '' : 'disabled';
+  el.innerHTML = `<div class="row"><h2 style="margin:0;flex:1">Fee setup</h2>${edit ? '' : '<span class="mu">View only</span>'}</div>
+  <div class="panel"><div class="row"><h3 style="margin:0;flex:1">Fee heads</h3>${edit ? '<button class="b" id="hh">Add fee head</button>' : ''}</div><div class="tw"><table><thead><tr><th>Name</th><th>Frequency</th><th>Status</th><th></th></tr></thead><tbody id="hb">${fh.map(h => `<tr data-id="${h.id}"><td>${esc(h.name)}</td><td>${esc(h.frequency)}</td><td>${h.is_active ? 'Active' : 'Hidden'}</td><td>${edit ? `<button class="g">${h.is_active ? 'Hide' : 'Show'}</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="mu">Add heads such as Tuition, Admission, Exam.</td></tr>'}</tbody></table></div></div>
+  <div class="panel" style="margin-top:12px"><h3>Amounts per class (current year)</h3><div class="row"><select id="fc">${(cl || []).map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>${edit ? '<button class="b" id="fv">Save amounts</button>' : ''}</div><p class="mu">Enter 0 to waive a head. Empty boxes are left unchanged.</p><div id="fg"></div></div>
+  <div class="panel" style="margin-top:12px"><div class="row"><h3 style="margin:0;flex:1">Student discounts</h3>${edit ? '<button class="b" id="dd">Add discount</button>' : ''}</div>${tbl(['Student', 'Applies to', 'Discount', 'Reason'], (sd || []).map(d => [`${d.students?.admission_no || ''} ${nm(d.students)}`, d.fee_head_id ? H[d.fee_head_id] : 'All heads', d.kind === 'percent' ? d.value + '%' : money(d.value), d.reason]))}</div>`;
+  const grid = () => { const c = $('#fc').value; $('#fg').innerHTML = fh.filter(h => h.is_active).map(h => { const r = fs.find(x => x.class_id === c && x.fee_head_id === h.id); return `<div class="row"><label style="width:180px;margin:0">${esc(h.name)} <small class="mu">${esc(h.frequency)}</small></label><input type="number" min="0" step="0.01" data-h="${h.id}" value="${r ? r.amount : ''}" ${off}></div>`; }).join('') || '<span class="mu">Add a fee head first.</span>'; };
+  $('#fc').onchange = grid; grid();
+  $('#hb').onclick = async e => { if (e.target.tagName !== 'BUTTON') return; const h = fh.find(x => x.id === e.target.closest('tr').dataset.id); const { error } = await sb.from('fee_heads').update({ is_active: !h.is_active }).eq('id', h.id); error ? toast(error.message, true) : VIEWS.feeset(el); };
+  if (!edit) return;
+  $('#hh').onclick = () => modal('Add fee head', `<label>Name</label><input id="hn"><label>Charged</label><select id="hf">${['monthly', 'termly', 'yearly', 'once'].map(f => `<option>${f}</option>`).join('')}</select><div class="row r"><button class="g" onclick="closeM()">Cancel</button><button class="b" id="ok">Save</button></div>`,
+    b => b.querySelector('#ok').onclick = async () => { const n = b.querySelector('#hn').value.trim(); if (!n) return toast('Enter a name.', true); const { error } = await sb.from('fee_heads').insert({ school_id: ctx.school_id, name: n, frequency: b.querySelector('#hf').value }); if (error) return toast(/duplicate|unique/i.test(error.message) ? 'That fee head already exists.' : error.message, true); closeM(); VIEWS.feeset(el); });
+  $('#fv').onclick = async () => { const c = $('#fc').value, rows = [...document.querySelectorAll('#fg input')].filter(i => i.value !== '').map(i => ({ school_id: ctx.school_id, academic_year_id: Y, class_id: c, fee_head_id: i.dataset.h, amount: Number(i.value) }));
+    if (!rows.length) return toast('Nothing to save.', true); if (rows.some(r => !(r.amount >= 0))) return toast('Amounts must be zero or more.', true);
+    const { error } = await sb.from('fee_structures').upsert(rows, { onConflict: 'academic_year_id,class_id,fee_head_id' }); if (error) return toast(error.message, true);
+    rows.forEach(r => { const o = fs.find(x => x.class_id === r.class_id && x.fee_head_id === r.fee_head_id); o ? o.amount = r.amount : fs.push(r); }); toast('Amounts saved.'); };
+  $('#dd').onclick = () => modal('Add discount', `<label>Student</label><select id="ds">${(st || []).map(s => `<option value="${s.id}">${esc(s.admission_no + ' · ' + nm(s))}</option>`).join('')}</select><label>Applies to</label><select id="dh"><option value="">All heads</option>${fh.map(h => `<option value="${h.id}">${esc(h.name)}</option>`).join('')}</select><label>Type</label><select id="dk"><option value="percent">Percent</option><option value="amount">Amount (NPR)</option></select><label>Value</label><input id="dv" type="number" min="0" step="0.01"><label>Reason (optional)</label><input id="dr"><div class="row r"><button class="g" onclick="closeM()">Cancel</button><button class="b" id="ok">Save</button></div>`,
+    b => b.querySelector('#ok').onclick = async () => { const v = x => b.querySelector(x).value, val = Number(v('#dv')), k = v('#dk'); if (!(val > 0) || (k === 'percent' && val > 100)) return toast('Enter a value above 0 (percent up to 100).', true);
+      const { error } = await sb.from('student_discounts').insert({ school_id: ctx.school_id, student_id: v('#ds'), fee_head_id: v('#dh') || null, kind: k, value: val, reason: v('#dr').trim() || null, created_by: ctx.user_id }); if (error) return toast(error.message, true); closeM(); VIEWS.feeset(el); });
+};
+
+// ===================== PDFs (made in the browser) + RECEIPTS =====================
+// jsPDF's built-in fonts do not cover Devanagari, so PDFs use the Latin names only.
+const npr = n => 'NPR ' + Number(n || 0).toLocaleString();
+function pdfDoc(format, title) {
+  const doc = new window.jspdf.jsPDF({ format }), cx = doc.internal.pageSize.getWidth() / 2;
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text(ctx.school_name || '', cx, 16, { align: 'center' });
+  doc.setFontSize(11); doc.text(title, cx, 23, { align: 'center' }); doc.setFont('helvetica', 'normal'); doc.setFontSize(10); return doc;
+}
+async function receiptPdf(payId) {
+  const { data: p, error } = await sb.from('payments').select('receipt_no,amount,method,reference,paid_on,is_void,invoice_id,invoices(invoice_no,total,paid_amount,period_label,students(first_name,last_name,admission_no))').eq('id', payId).single(); if (error) throw error;
+  const { data: it } = await sb.from('invoice_items').select('description,amount').eq('invoice_id', p.invoice_id), inv = p.invoices || {}, doc = pdfDoc('a5', 'Fee Receipt');
+  doc.text(`Receipt no: ${p.receipt_no}`, 12, 34); doc.text(`Date: ${p.paid_on}`, 136, 34, { align: 'right' });
+  doc.text(`Student: ${nm(inv.students)} (${inv.students?.admission_no || ''})`, 12, 41); doc.text(`Invoice: ${inv.invoice_no || ''}   Period: ${inv.period_label || ''}`, 12, 47);
+  doc.autoTable({ startY: 52, head: [['Fee item', 'Amount']], body: (it || []).map(i => [i.description, npr(i.amount)]), theme: 'grid', styles: { fontSize: 9 }, margin: { left: 12, right: 12 } });
+  let y = doc.lastAutoTable.finalY + 8;
+  doc.text(`Invoice total: ${npr(inv.total)}`, 12, y); doc.setFont('helvetica', 'bold'); doc.text(`Received now: ${npr(p.amount)} (${p.method}${p.reference ? ', ' + p.reference : ''})`, 12, y + 6); doc.setFont('helvetica', 'normal');
+  doc.text(`Balance after this invoice's payments: ${npr(inv.total - inv.paid_amount)}`, 12, y + 12); doc.text('Received by: ____________________', 12, y + 28);
+  if (p.is_void) { doc.setTextColor(200, 0, 0); doc.setFontSize(32); doc.text('VOID', 74, 110, { align: 'center', angle: 25 }); }
+  doc.save(`receipt-${p.receipt_no}.pdf`); sb.rpc('log_event', { p_action: 'print_receipt' });
+}
+async function marksheetPdf(resId) {
+  const { data: r, error } = await sb.from('results').select('total_marks,full_marks,percentage,gpa,grade,rank_in_class,result_status,days_present,days_total,remarks,students(first_name,last_name,admission_no),exams(name),classes(name),sections(name)').eq('id', resId).single(); if (error) throw error;
+  const { data: rs } = await sb.from('result_subjects').select('theory_marks,practical_marks,internal_marks,total_marks,grade,grade_point,is_pass,class_subjects(subjects(name))').eq('result_id', resId);
+  const doc = pdfDoc('a4', 'Marksheet · ' + (r.exams?.name || '')), d = v => v ?? '-';
+  doc.text(`Name: ${nm(r.students)}`, 14, 34); doc.text(`Admission no: ${r.students?.admission_no || ''}`, 14, 40); doc.text(`Class: ${r.classes?.name || ''} ${r.sections?.name || ''}`, 120, 34);
+  doc.autoTable({ startY: 46, head: [['Subject', 'Theory', 'Practical', 'Internal', 'Total', 'Grade', 'GP', 'Result']], theme: 'grid', styles: { fontSize: 9 }, headStyles: { fillColor: [43, 89, 44] },
+    body: (rs || []).map(s => [s.class_subjects?.subjects?.name || '', d(s.theory_marks), d(s.practical_marks), d(s.internal_marks), d(s.total_marks), d(s.grade), d(s.grade_point), s.is_pass == null ? '-' : s.is_pass ? 'Pass' : 'Fail']) });
+  let y = doc.lastAutoTable.finalY + 8;
+  doc.text(`Total: ${d(r.total_marks)} / ${d(r.full_marks)}    Percentage: ${d(r.percentage)}%    GPA: ${d(r.gpa)}    Grade: ${d(r.grade)}`, 14, y);
+  doc.text(`Rank in section: ${d(r.rank_in_class)}    Result: ${r.result_status}    Attendance: ${d(r.days_present)} / ${d(r.days_total)} days`, 14, y + 6); if (r.remarks) doc.text(`Remarks: ${r.remarks}`, 14, y + 12);
+  doc.text('Class teacher: ______________', 14, y + 34); doc.text('Principal: ______________', 140, y + 34);
+  doc.save(`marksheet-${r.students?.admission_no || resId}.pdf`); sb.rpc('log_event', { p_action: 'print_marksheet' });
+}
+const pdfBtn = async (b, f, id) => { b.disabled = true; try { await f(id); } catch (e) { toast(e.message || 'Could not make the PDF.', true); } b.disabled = false; };
+
+VIEWS.results = async el => {
+  const { data, error } = await sb.from('results').select('id,percentage,gpa,grade,rank_in_class,result_status,students(first_name,last_name,admission_no),exams(name)').order('created_at', { ascending: false }).limit(300); if (error) throw error;
+  el.innerHTML = `<h2>Results</h2><div class="panel tw"><table><thead><tr><th>Exam</th><th>Student</th><th>%</th><th>GPA</th><th>Grade</th><th>Rank</th><th>Result</th><th></th></tr></thead><tbody id="rb">${data.map(r => `<tr data-id="${r.id}"><td>${esc(r.exams?.name)}</td><td>${esc(nm(r.students))}</td><td>${esc(r.percentage)}</td><td>${esc(r.gpa)}</td><td>${esc(r.grade)}</td><td>${esc(r.rank_in_class)}</td><td>${esc(r.result_status)}</td><td><button class="g">Marksheet PDF</button></td></tr>`).join('') || '<tr><td colspan="8" class="mu">No results yet.</td></tr>'}</tbody></table></div>`;
+  $('#rb').onclick = e => e.target.tagName === 'BUTTON' && pdfBtn(e.target, marksheetPdf, e.target.closest('tr').dataset.id);
+};
+
+VIEWS.receipts = async el => {
+  const { data, error } = await sb.from('payments').select('id,receipt_no,amount,method,paid_on,is_void,invoices(invoice_no,students(first_name,last_name,admission_no))').order('created_at', { ascending: false }).limit(300); if (error) throw error;
+  el.innerHTML = `<h2>Receipts</h2><div class="row"><input id="rq" placeholder="Search receipt no. or student"></div><div class="panel tw"><table><thead><tr><th>Receipt</th><th>Date</th><th>Student</th><th>Invoice</th><th>Amount</th><th>Method</th><th>Status</th><th></th></tr></thead><tbody id="rb"></tbody></table></div>`;
+  const draw = () => { const q = $('#rq').value.toLowerCase(); $('#rb').innerHTML = data.filter(p => `${p.receipt_no} ${nm(p.invoices?.students)} ${p.invoices?.students?.admission_no}`.toLowerCase().includes(q)).map(p => `<tr data-id="${p.id}"><td>${esc(p.receipt_no)}</td><td>${esc(p.paid_on)}</td><td>${esc(nm(p.invoices?.students))}</td><td>${esc(p.invoices?.invoice_no)}</td><td>${money(p.amount)}</td><td>${esc(p.method)}</td><td>${p.is_void ? 'Void' : 'Valid'}</td><td class="acts"><button class="g" data-a="p">PDF</button>${ctx.role === 'accountant' && !p.is_void ? '<button class="g danger" data-a="v">Void</button>' : ''}</td></tr>`).join('') || '<tr><td colspan="8" class="mu">No receipts.</td></tr>'; };
+  draw(); $('#rq').oninput = draw;
+  $('#rb').onclick = e => { const a = e.target.dataset.a, id = e.target.closest('tr')?.dataset.id; if (!a) return;
+    if (a === 'p') return pdfBtn(e.target, receiptPdf, id);
+    modal('Void receipt', `<p>Voiding keeps the receipt on record, removes it from the day book and reopens the balance. This cannot be undone.</p><label>Reason</label><input id="vr"><div class="row r"><button class="g" onclick="closeM()">Cancel</button><button class="b danger" id="ok">Void receipt</button></div>`,
+      b => b.querySelector('#ok').onclick = async () => { const r = b.querySelector('#vr').value.trim(); if (!r) return toast('A reason is required.', true); const { error } = await sb.rpc('void_payment', { p_payment: id, p_reason: r }); if (error) return toast(error.message, true); closeM(); toast('Receipt voided.'); VIEWS.receipts(el); }); };
+};
+
+// ===================== HOMEWORK + ASSIGNMENTS (files in the private "assignments" bucket) =====================
+const FILE_ACCEPT = '.pdf,.png,.jpg,.jpeg,.webp,.txt,.doc,.docx', safeName = n => n.replace(/[^\w.\-]/g, '_');
+async function upFile(file, path) { if (file.size > 5242880) throw new Error('File is over 5 MB.'); const { error } = await sb.storage.from('assignments').upload(path, file, { upsert: true }); if (error) throw error; return { path, name: file.name, size: file.size }; }
+async function openFile(path) { const { data, error } = await sb.storage.from('assignments').createSignedUrl(path, 300); error ? toast(error.message, true) : window.open(data.signedUrl, '_blank', 'noopener'); }
+const fileLinks = a => (a || []).map(f => `<a href="#" data-f="${esc(f.path)}">${esc(f.name)}</a>`).join('<br>');
+const onFile = root => root.addEventListener('click', e => { const f = e.target.dataset?.f; if (f) { e.preventDefault(); openFile(f); } });
+// class / section / subject chooser: teachers pick from their own assignments, admins pick freely (section may be "all")
+async function pickTarget() {
+  const Y = ctx.current_year_id, [{ data: cl }, { data: se }, { data: su }] = await Promise.all([sb.from('classes').select('id,name').is('deleted_at', null).order('sort_order'), sb.from('sections').select('id,name,class_id').is('deleted_at', null).order('name'), sb.from('subjects').select('id,name').is('deleted_at', null).order('name')]);
+  const N = (a, id) => a?.find(x => x.id === id)?.name || '';
+  if (ctx.role === 'teacher') { const { data: ta } = await sb.from('teacher_assignments').select('class_id,section_id,subject_id').eq('academic_year_id', Y);
+    return { ok: !!ta?.length, html: `<label>Class · section · subject</label><select id="tg">${(ta || []).map((a, i) => `<option value="${i}">${esc(N(cl, a.class_id) + ' ' + N(se, a.section_id) + ' · ' + N(su, a.subject_id))}</option>`).join('')}</select>`, init() {}, get: b => ta[b.querySelector('#tg').value] }; }
+  return { ok: !!(cl?.length && su?.length), html: `<label>Class</label><select id="tc">${(cl || []).map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select><label>Section</label><select id="ts"></select><label>Subject</label><select id="tu">${(su || []).map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select>`,
+    init: b => { const f = () => b.querySelector('#ts').innerHTML = '<option value="">All sections</option>' + se.filter(s => s.class_id === b.querySelector('#tc').value).map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join(''); b.querySelector('#tc').onchange = f; f(); },
+    get: b => ({ class_id: b.querySelector('#tc').value, section_id: b.querySelector('#ts').value || null, subject_id: b.querySelector('#tu').value }) };
+}
+const AUTHORS = ['school_admin', 'principal', 'vice_principal', 'teacher'];
+
+VIEWS.homework = async el => {
+  const { data, error } = await sb.from('homework').select('title,body,due_date,classes(name),sections(name),subjects(name)').is('deleted_at', null).order('due_date', { ascending: false }).limit(300); if (error) throw error;
+  const can = AUTHORS.includes(ctx.role) && ctx.current_year_id;
+  el.innerHTML = `<div class="row"><h2 style="margin:0;flex:1">Homework</h2>${can ? '<button class="b" id="ha">Add homework</button>' : ''}</div><div class="panel">${tbl(['Class', 'Subject', 'Title', 'Details', 'Due'], data.map(r => [`${r.classes?.name || ''} ${r.sections?.name || ''}`, r.subjects?.name, r.title, r.body, r.due_date]))}</div>`;
+  if (can) $('#ha').onclick = async () => { const t = await pickTarget(); if (!t.ok) return toast('Nothing to choose from yet: you need assigned classes and subjects.', true);
+    modal('Add homework', `${t.html}<label>Title</label><input id="hti"><label>Details</label><textarea id="hbo" rows="3"></textarea><label>Due date (optional)</label><input id="hdu" type="date"><div class="row r"><button class="g" onclick="closeM()">Cancel</button><button class="b" id="ok">Save</button></div>`, b => { t.init(b);
+      b.querySelector('#ok').onclick = async () => { const ti = b.querySelector('#hti').value.trim(); if (ti.length < 2) return toast('Add a title.', true);
+        const { error } = await sb.from('homework').insert({ ...t.get(b), school_id: ctx.school_id, academic_year_id: ctx.current_year_id, title: ti, body: b.querySelector('#hbo').value.trim() || null, due_date: b.querySelector('#hdu').value || null, created_by: ctx.user_id });
+        if (error) return toast(error.message, true); closeM(); toast('Homework added.'); VIEWS.homework(el); }; }); };
+};
+
+VIEWS.assignments = async el => {
+  const stu = ctx.role === 'student', can = AUTHORS.includes(ctx.role) && ctx.current_year_id;
+  const { data, error } = await sb.from('assignments').select('id,title,instructions,due_at,max_marks,allow_late,attachments,class_id,classes(name),sections(name),subjects(name)').is('deleted_at', null).order('due_at', { ascending: false }).limit(300); if (error) throw error;
+  let me = null, mine = {};
+  if (stu) { me = (await sb.from('students').select('id').eq('profile_id', ctx.user_id).maybeSingle()).data; (await sb.from('assignment_submissions').select('assignment_id,marks,feedback,graded_at').eq('student_id', me?.id || '00000000-0000-0000-0000-000000000000')).data?.forEach(x => mine[x.assignment_id] = x); }
+  el.innerHTML = `<div class="row"><h2 style="margin:0;flex:1">Assignments</h2>${can ? '<button class="b" id="aa">New assignment</button>' : ''}</div><div class="panel tw"><table><thead><tr><th>Class</th><th>Subject</th><th>Title</th><th>Due</th><th>Marks</th><th>Files</th><th></th></tr></thead><tbody id="ab">${data.map(a => { const m = mine[a.id], open = new Date(a.due_at) >= new Date() || a.allow_late;
+    return `<tr data-id="${a.id}"><td>${esc((a.classes?.name || '') + ' ' + (a.sections?.name || ''))}</td><td>${esc(a.subjects?.name)}</td><td><b>${esc(a.title)}</b><br><small class="mu">${esc(a.instructions)}</small></td><td>${esc(fmt(a.due_at))}</td><td>${esc(a.max_marks)}</td><td>${fileLinks(a.attachments)}</td>
+    <td class="acts">${stu ? (m ? `<small>${m.graded_at ? `Marks ${esc(m.marks)} / ${esc(a.max_marks)}${m.feedback ? ' · ' + esc(m.feedback) : ''}` : 'Submitted'}</small> ` : '') + (open && !m?.graded_at ? `<button class="g" data-a="s">${m ? 'Resubmit' : 'Submit'}</button>` : m ? '' : '<small class="mu">Closed</small>') : ctx.role !== 'parent' ? '<button class="g" data-a="v">Submissions</button>' : ''}</td></tr>`; }).join('') || '<tr><td colspan="7" class="mu">No assignments yet.</td></tr>'}</tbody></table></div>`;
+  onFile(el);
+  $('#ab').onclick = e => { const a = e.target.dataset.a, x = data.find(r => r.id === e.target.closest('tr')?.dataset.id); if (!a || !x) return;
+    if (a === 'v') return gradeView(el, x);
+    modal('Submit · ' + x.title, `<label>Your answer</label><textarea id="sb1" rows="4"></textarea><label>File (optional, up to 5 MB)</label><input id="sf" type="file" accept="${FILE_ACCEPT}"><div class="row r"><button class="g" onclick="closeM()">Cancel</button><button class="b" id="ok">Submit</button></div>`, b => b.querySelector('#ok').onclick = async () => {
+      if (!me) return toast('Your login is not linked to a student record.', true); const f = b.querySelector('#sf').files[0], body = b.querySelector('#sb1').value.trim(); if (!f && !body) return toast('Write an answer or attach a file.', true);
+      try { const att = f ? [await upFile(f, `${ctx.school_id}/submissions/${me.id}/${x.id}/${safeName(f.name)}`)] : [];
+        const { error } = await sb.from('assignment_submissions').upsert({ school_id: ctx.school_id, assignment_id: x.id, student_id: me.id, body: body || null, attachments: att, submitted_at: new Date().toISOString() }, { onConflict: 'assignment_id,student_id' }); if (error) throw error; closeM(); toast('Submitted.'); VIEWS.assignments(el); } catch (err) { toast(err.message, true); } }); };
+  if (can) $('#aa').onclick = async () => { const t = await pickTarget(); if (!t.ok) return toast('Nothing to choose from yet: you need assigned classes and subjects.', true);
+    modal('New assignment', `${t.html}<label>Title</label><input id="ati"><label>Instructions</label><textarea id="ain" rows="3"></textarea><label>Due (date and time)</label><input id="adu" type="datetime-local"><label>Maximum marks</label><input id="amx" type="number" min="1" value="10"><label><input type="checkbox" id="alt" style="width:auto"> Accept late submissions</label><label>File (optional, up to 5 MB)</label><input id="af" type="file" accept="${FILE_ACCEPT}"><div class="row r"><button class="g" onclick="closeM()">Cancel</button><button class="b" id="ok">Publish</button></div>`, b => { t.init(b);
+      b.querySelector('#ok').onclick = async () => { const v = s => b.querySelector(s).value.trim(), id = crypto.randomUUID(), f = b.querySelector('#af').files[0]; if (v('#ati').length < 2 || !v('#adu')) return toast('Add a title and a due date.', true);
+        try { const att = f ? [await upFile(f, `${ctx.school_id}/teacher/${id}/${safeName(f.name)}`)] : [];
+          const { error } = await sb.from('assignments').insert({ ...t.get(b), id, school_id: ctx.school_id, academic_year_id: ctx.current_year_id, title: v('#ati'), instructions: v('#ain') || null, due_at: new Date(v('#adu')).toISOString(), max_marks: Number(v('#amx')) || 10, allow_late: b.querySelector('#alt').checked, attachments: att, created_by: ctx.user_id });
+          if (error) throw error; closeM(); toast('Assignment published.'); VIEWS.assignments(el); } catch (err) { toast(err.message, true); } }; }); };
+};
+
+async function gradeView(el, a) {
+  const { data, error } = await sb.from('assignment_submissions').select('id,body,attachments,submitted_at,marks,feedback,students(first_name,last_name,admission_no)').eq('assignment_id', a.id).order('submitted_at'); if (error) return toast(error.message, true);
+  const edit = ['teacher', 'school_admin', 'principal', 'vice_principal'].includes(ctx.role);
+  el.innerHTML = `<div class="row"><h2 style="margin:0;flex:1">${esc(a.title)} · submissions (${data.length})</h2><button class="g" id="bk">Back</button>${edit ? '<button class="b" id="sv">Save grades</button>' : ''}</div><div class="panel tw"><table><thead><tr><th>Student</th><th>Answer</th><th>Files</th><th>Submitted</th><th>Marks (/${esc(a.max_marks)})</th><th>Feedback</th></tr></thead><tbody>${data.map(s => `<tr data-id="${s.id}"><td>${esc(nm(s.students))}<br><small class="mu">${esc(s.students?.admission_no)}</small></td><td>${esc(s.body)}</td><td>${fileLinks(s.attachments)}</td><td>${esc(fmt(s.submitted_at))}</td><td><input type="number" min="0" max="${a.max_marks}" step="0.5" style="width:80px" value="${s.marks ?? ''}" ${edit ? '' : 'disabled'}></td><td><input value="${esc(s.feedback)}" ${edit ? '' : 'disabled'}></td></tr>`).join('') || '<tr><td colspan="6" class="mu">No submissions yet.</td></tr>'}</tbody></table></div>`;
+  onFile(el); $('#bk').onclick = () => VIEWS.assignments(el);
+  if (edit) $('#sv').onclick = async () => { const ups = [];
+    for (const tr of el.querySelectorAll('tbody tr[data-id]')) { const [m, f] = tr.querySelectorAll('input'); if (m.value === '') continue; const n = Number(m.value); if (n < 0 || n > a.max_marks) return toast(`Marks must be between 0 and ${a.max_marks}.`, true);
+      ups.push(sb.from('assignment_submissions').update({ marks: n, feedback: f.value.trim() || null, graded_by: ctx.user_id, graded_at: new Date().toISOString() }).eq('id', tr.dataset.id)); }
+    if (!ups.length) return toast('Enter marks for at least one student.', true); const bad = (await Promise.all(ups)).find(r => r.error); bad ? toast(bad.error.message, true) : toast('Grades saved.'); };
+}
+
+// ===================== START =====================
+showLogin();
+sb.auth.getSession().then(({ data: { session } }) => session && boot());
+</script>
+</body>
+</html>

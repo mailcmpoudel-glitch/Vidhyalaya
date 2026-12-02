@@ -30,6 +30,7 @@ dialog label,.panel label{display:block;margin:8px 0 2px;font-size:13px;color:va
 #toast{position:fixed;bottom:16px;left:50%;transform:translate(-50%,80px);background:var(--pd);color:var(--pt);padding:10px 16px;border-radius:10px;transition:.25s;z-index:20;max-width:90vw}
 #toast.show{transform:translate(-50%,0)}#toast.bad{background:var(--er);color:#fff}
 .secret{font:700 18px ui-monospace,monospace;background:var(--pl);padding:10px;border-radius:8px;word-break:break-all}.hide{display:none!important}.mu{color:var(--mu)}
+.ann{border-left:4px solid var(--p);margin:14px 0}.ann h3{margin:0 0 4px;color:var(--p)}.ann .it{margin-top:10px}.ann .it p{margin:2px 0 0;white-space:pre-wrap}
 .chip{display:inline-block;background:var(--pl);border:1px solid var(--bd);border-radius:999px;padding:1px 10px;margin:1px 0}.chip small{color:var(--mu)}
 </style>
 </head>
@@ -52,7 +53,7 @@ const LOGIN_EMAIL_DOMAIN = 'vidhyalaya.app.test';
 // FORCE_PASSWORD_CHANGE: true = users must choose their own password on first login.
 // ALLOW_PASSWORD_CHANGE: true = show the "Change Password" tab. When a school's admin changes their password,
 // the Master Admin's Schools table is updated automatically (needs vidhyalaya_setup.sql).
-const BUILD = '2026-12-01-g';
+const BUILD = '2026-12-01-h';
 const hat = n => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 1 9l11 6 9-4.9V17h2V9zm-6 9.2v4L12 20l6-3.8v-4L12 15.5z"/></svg>`;   // graduation-cap logo   // shown on the login page so you can tell which copy is live
 const FORCE_PASSWORD_CHANGE = false;   // no longer used
 const ALLOW_PASSWORD_CHANGE = true;
@@ -309,12 +310,13 @@ async function go(t) {
   const el = $('#main'); el.innerHTML = '<p class="mu">Loading…</p>';
   try { const d = TABS[t]; await (VIEWS[t] ? VIEWS[t](el) : listView(el, d)); } catch (e) { el.innerHTML = `<div class="panel">${esc(e.message || e)}</div>`; }
 }
-async function listView(el, d) {
+async function listView(el, d, after) {
   let q = sb.from(d.table).select(d.select); if (d.filter) q = d.filter(q); if (d.order) q = q.order(d.order[0], { ascending: d.order[1] });
   const { data, error } = await q.limit(300); if (error) throw error;
   const canAdd = d.add && (!d.add.roles || d.add.roles.includes(ctx.role));
   el.innerHTML = `<div class="row"><h2 style="margin:0;flex:1">${esc(d.l)}</h2>${canAdd ? '<button class="b" id="add">Add</button>' : ''}</div><div class="panel">${tbl(d.cols, data.map(d.row))}</div>`;
-  if (canAdd) $('#add').onclick = () => addForm(d, () => listView(el, d));
+  if (canAdd) $('#add').onclick = () => addForm(d, () => listView(el, d, after));
+  if (after) await after(el);
 }
 async function addForm(d, done) {
   const refs = {}; for (const f of d.add.fields) if (f.t === 'ref') { const { data } = await sb.from(f.ref[0]).select('id,' + f.ref[1]).order(f.ref[1]).limit(300); refs[f.k] = data || []; }
@@ -327,11 +329,26 @@ async function addForm(d, done) {
 }
 
 // ===================== CUSTOM VIEWS =====================
+// Platform-wide announcements published by the Master Admin (table global_announcements)
+async function announcementsHtml(max) {
+  try {
+    const { data, error } = await sb.from('global_announcements').select('title,body,publish_at,expires_at').is('deleted_at', null).order('publish_at', { ascending: false }).limit(50);
+    if (error) throw error;
+    const now = new Date();
+    const list = (data || []).filter(a => (!a.publish_at || new Date(a.publish_at) <= now) && (!a.expires_at || new Date(a.expires_at) > now)).slice(0, max);
+    if (!list.length) return '';
+    return `<div class="panel ann"><h3>📢 Announcements from Vidhyalaya</h3>${list.map(a => `<div class="it"><b>${esc(a.title)}</b> <small class="mu">${a.publish_at ? esc(new Date(a.publish_at).toLocaleDateString()) : ''}</small>${a.body ? `<p>${esc(a.body)}</p>` : ''}</div>`).join('')}</div>`;
+  } catch (e) { console.warn('Announcements not loaded:', e.message || e); return ''; }
+}
+VIEWS.notices = el => listView(el, TABS.notices, async el => { const h = await announcementsHtml(30); if (h) el.querySelector('.row').insertAdjacentHTML('afterend', h); });
+
 VIEWS.home = async el => {
   await ensureDefaultYear();
   const cfg = ROLE_CONFIG[ctx.role];
   const counts = await Promise.all(cfg.cards.map(async ([l, t]) => { if (t === 'classes') { const { data } = await sb.from('classes').select('name,grade_no,stream').is('deleted_at', null); return [l, new Set((data || []).map(classKey)).size]; } const { count } = await sb.from(t).select('*', { count: 'exact', head: true }); return [l, count ?? 0]; }));
+  const ann = await announcementsHtml(5);
   el.innerHTML = `<h1 style="color:var(--p)">Welcome${ctx.full_name ? ', ' + esc(ctx.full_name) : ''}</h1>${!ctx.current_year_id && ['school_admin','principal'].includes(ctx.role) ? '<div class="panel" style="border-color:var(--er)">No current academic year is set. Open Academic Year to add one.</div>' : ''}<p class="mu">${esc(ROLE_LABEL[ctx.role])} · ${esc(ctx.school_name)}${ctx.subscription_expires_on ? ' · subscription valid until ' + esc(ctx.subscription_expires_on) : ''}</p>
+  ${ann}
   <div class="cards">${counts.map(([l, n]) => `<div class="card"><small>${esc(l)}</small><b>${n}</b></div>`).join('')}</div>`;
 };
 

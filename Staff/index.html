@@ -53,7 +53,7 @@ const LOGIN_EMAIL_DOMAIN = 'vidhyalaya.app.test';
 // FORCE_PASSWORD_CHANGE: true = users must choose their own password on first login.
 // ALLOW_PASSWORD_CHANGE: true = show the "Change Password" tab. When a school's admin changes their password,
 // the Master Admin's Schools table is updated automatically (needs vidhyalaya_setup.sql).
-const BUILD = '2026-12-01-h';
+const BUILD = '2026-12-01-i';
 const hat = n => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 1 9l11 6 9-4.9V17h2V9zm-6 9.2v4L12 20l6-3.8v-4L12 15.5z"/></svg>`;   // graduation-cap logo   // shown on the login page so you can tell which copy is live
 const FORCE_PASSWORD_CHANGE = false;   // no longer used
 const ALLOW_PASSWORD_CHANGE = true;
@@ -329,8 +329,11 @@ async function addForm(d, done) {
 }
 
 // ===================== CUSTOM VIEWS =====================
-// Platform-wide announcements published by the Master Admin (table global_announcements)
+// Platform-wide announcements published by the Master Admin (table global_announcements).
+// Shown to School Admin, Principal and Vice Principal only; the database enforces the same rule.
+const ANN_ROLES = ['school_admin', 'principal', 'vice_principal'];   // only these roles see Master Admin announcements
 async function announcementsHtml(max) {
+  if (!ANN_ROLES.includes(ctx?.role)) return '';
   try {
     const { data, error } = await sb.from('global_announcements').select('title,body,publish_at,expires_at').is('deleted_at', null).order('publish_at', { ascending: false }).limit(50);
     if (error) throw error;

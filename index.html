@@ -81,7 +81,7 @@ const LOGIN_EMAIL_DOMAIN = 'vidhyalaya.app.test';   // must match the Edge Funct
 const STAFF_URL = 'staff-login.html';               // page that opens the role interface when impersonating
 const IDLE_MINUTES = 30;
 // ================================================================================================
-const BUILD = '2026-12-01-e';   // shown next to the logo so you can tell which copy is live
+const BUILD = '2026-12-01-f';   // shown next to the logo so you can tell which copy is live
 document.querySelector('#ver').textContent = 'Version ' + BUILD;
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = s => document.querySelector(s);
@@ -560,7 +560,7 @@ VIEWS['Users Overview'] = async el => {
 };
 VIEWS.Announcements = async el => {
   const { data, error } = await sb.from('global_announcements').select('id,title,body,publish_at,expires_at').is('deleted_at', null).order('publish_at', { ascending: false }).limit(50); if (error) throw error;
-  el.innerHTML = `<h2>Announcements</h2><div class="panel"><label>Title</label><input id="at" style="width:100%"><label>Message</label><textarea id="ab" rows="3" style="width:100%"></textarea><div class="row"><span class="mu">Sent to all schools.</span><button class="b" id="as">Publish</button></div></div><div class="panel">${tbl(['Published', 'Title', 'Message'], data.map(a => [fmt(a.publish_at), a.title, a.body]))}</div>`;
+  el.innerHTML = `<h2>Announcements</h2><div class="panel"><label>Title</label><input id="at" style="width:100%"><label>Message</label><textarea id="ab" rows="3" style="width:100%"></textarea><div class="row"><span class="mu">Shown to the School Admin, Principal and Vice Principal of every school (not to other roles).</span><button class="b" id="as">Publish</button></div></div><div class="panel">${tbl(['Published', 'Title', 'Message'], data.map(a => [fmt(a.publish_at), a.title, a.body]))}</div>`;
   $('#as').onclick = async () => { const title = $('#at').value.trim(), body = $('#ab').value.trim(); if (title.length < 2 || !body) return toast('Add a title and a message.', true);
     const { error } = await sb.from('global_announcements').insert({ title, body, to_all: true, created_by: ctx.user_id }); if (error) return toast(dbMsg(error), true); toast('Published.'); VIEWS.Announcements(el); };
 };
